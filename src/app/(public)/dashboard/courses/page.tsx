@@ -36,7 +36,7 @@ export default async function DashboardCoursesPage({ searchParams }: { searchPar
   const visible = courses.filter((course) => inTab(tab, course));
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1">
           <h1 className="text-2xl font-bold sm:text-3xl">{t.title}</h1>

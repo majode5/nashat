@@ -2,6 +2,19 @@
 
 **Purpose:** Payment provider abstraction (`PaymentProvider` interface; `simulated` adapter first), transactions, deposits, refunds, settlements, payment history.
 
+## What lives here (Stage 5)
+
+| Layer | Contents |
+|---|---|
+| `providers/` | `PaymentProvider` interface (`createCheckout`, `verifyNotification`, `refund`); the `simulated` adapter (HMAC-SHA256 signed notifications, no card data); `isOnlinePaymentAvailable()` (refuses the simulated provider in production unless explicitly allowed) |
+| `repositories/` | `start_online_payment`, `attach_payment_reference`, `apply_payment_result` (system), refunds (`open_system_refund`, `complete_refund`), instructor ledger totals and entries |
+| `services/` | `beginOnlinePayment` → provider checkout URL; `processPaymentNotification` (verify signature → apply as system → auto-refund a late payment); `executeRefund`; simulated checkout page; `getMyFinance` |
+| `components/` | `SimulatedCheckoutForm`, `FinanceOverview` |
+
+Routes: `/checkout/simulated/[paymentId]`, `POST /api/payments/webhooks/[provider]`, `/dashboard/finance`.
+Adding a real provider = one adapter implementing `PaymentProvider` + its key in
+`getProviderByKey` (ADR-15 in [docs/ARCHITECTURE.md](../../../docs/ARCHITECTURE.md)). Settlements/payouts: Stage 6.
+
 | | |
 |---|---|
 | Owns tables | `payments`, `refunds`, `instructor_settlements`, `financial_ledger_entries` |

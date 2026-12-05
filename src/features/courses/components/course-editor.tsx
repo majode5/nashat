@@ -2,6 +2,7 @@
 
 import { CircleCheck, CircleDashed, ImagePlus, Plus, Send, Trash2 } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   startTransition,
   useActionState,
@@ -18,6 +19,7 @@ import {
   Button,
   Card,
   CardBody,
+  Checkbox,
   FormField,
   Input,
   Select,
@@ -113,6 +115,8 @@ export interface CourseEditorProps {
   requireApproval: boolean;
   /** Today's date (Asia/Jerusalem), computed on the server. */
   today: string;
+  /** Whether the instructor's subscription includes the booking & payments add-on. */
+  bookingAddonActive: boolean;
 }
 
 /**
@@ -120,7 +124,14 @@ export interface CourseEditorProps {
  * shows what is still missing before the course can be submitted. The
  * server re-validates everything (Zod, service rules, database).
  */
-export function CourseEditor({ course, categories, cities, requireApproval, today }: CourseEditorProps) {
+export function CourseEditor({
+  course,
+  categories,
+  cities,
+  requireApproval,
+  today,
+  bookingAddonActive,
+}: CourseEditorProps) {
   const [state, formAction, pending] = useActionState(saveCourseAction, idleFormState);
   const formRef = useRef<HTMLFormElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -385,6 +396,8 @@ export function CourseEditor({ course, categories, cities, requireApproval, toda
             </div>
           </CardBody>
         </Card>
+
+        <BookingSettings course={course} addonActive={bookingAddonActive} error={error} />
 
         <Card>
           <CardBody className="grid gap-4">
@@ -696,6 +709,95 @@ function Checklist({ issues }: { issues: readonly PublicationIssue[] }) {
             </ul>
           </>
         )}
+      </CardBody>
+    </Card>
+  );
+}
+
+/**
+ * Online booking settings. Without the booking add-on the fields are replaced
+ * by an explanation (current values travel along unchanged as hidden inputs).
+ */
+function BookingSettings({
+  course,
+  addonActive,
+  error,
+}: {
+  course: OwnCourse | null;
+  addonActive: boolean;
+  error: (name: string) => string | undefined;
+}) {
+  const b = t.bookings.editor;
+  const deposit = course?.depositAgorot ? String(agorotToShekels(course.depositAgorot)) : "";
+  const [enabled, setEnabled] = useState(course?.bookingEnabled ?? false);
+
+  if (!addonActive && !course?.bookingEnabled) {
+    return (
+      <Card>
+        <CardBody className="grid gap-2">
+          <h2 className="text-lg font-semibold">{b.section}</h2>
+          <p className="text-sm text-ink-muted">
+            {b.addonRequired}{" "}
+            <Link href="/dashboard/subscription" className="font-medium text-primary-700 underline">
+              {b.addonLink}
+            </Link>
+          </p>
+          {course?.allowCashPayment && <input type="hidden" name="allowCash" value="on" />}
+          {deposit && <input type="hidden" name="deposit" value={deposit} />}
+        </CardBody>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardBody className="grid gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">{b.section}</h2>
+          {course && course.reservedSeats > 0 && (
+            <Link
+              href={`/dashboard/bookings?course=${course.id}`}
+              className="text-sm font-medium text-primary-700 underline-offset-4 hover:underline"
+            >
+              {b.bookingsLink}
+            </Link>
+          )}
+        </div>
+        {!addonActive && <p className="text-sm text-warning">{b.addonRequired}</p>}
+        <Checkbox
+          name="bookingEnabled"
+          label={b.enabled}
+          description={b.enabledHint}
+          checked={enabled}
+          onChange={(event) => setEnabled(event.target.checked)}
+        />
+        {error("bookingEnabled") && (
+          <p role="alert" className="text-sm font-medium text-danger">
+            {error("bookingEnabled")}
+          </p>
+        )}
+        <div className={cn("grid gap-4", !enabled && "opacity-60")}>
+          <Checkbox
+            name="allowCash"
+            label={b.allowCash}
+            description={b.allowCashHint}
+            defaultChecked={course?.allowCashPayment ?? false}
+          />
+          <FormField label={b.deposit} name="deposit" hint={b.depositHint} error={error("deposit")}>
+            {(control) => (
+              <Input
+                {...control}
+                type="number"
+                inputMode="decimal"
+                min={1}
+                step="0.01"
+                dir="ltr"
+                className="max-w-40"
+                defaultValue={deposit}
+              />
+            )}
+          </FormField>
+        </div>
       </CardBody>
     </Card>
   );

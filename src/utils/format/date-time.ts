@@ -64,3 +64,13 @@ export function todayIsoDate(now: Date = new Date()): string {
     day: "2-digit",
   }).format(now);
 }
+
+/** Clock time of an instant in the platform time zone, e.g. "14:35". */
+export function formatClockTime(value: string | Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: defaultTimeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(value));
+}

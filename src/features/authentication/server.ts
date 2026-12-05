@@ -15,3 +15,4 @@ export {
 } from "./services/auth.service";
 export { getAuthProvider, resolveAuthProviderKind, type AuthProviderKind } from "./providers";
 export { DEMO_ACCOUNTS, DEMO_PASSWORD } from "./domain/demo";
+export { setMyPhone } from "./services/profile.service";

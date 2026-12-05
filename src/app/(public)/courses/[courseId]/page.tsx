@@ -16,6 +16,9 @@ import {
   WeeklySchedule,
   pricePerSession,
 } from "@/features/courses";
+import { getCurrentUser } from "@/features/authentication/server";
+import { BookingCta } from "@/features/bookings";
+import { getCourseBookingAvailability } from "@/features/bookings/server";
 import { getPublicCourse, getRelatedCourses } from "@/features/courses/server";
 import { ContactLinks, InstructorSummary } from "@/features/instructors";
 import { getInstructorContactOptions } from "@/features/instructors/server";
@@ -50,10 +53,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function CourseDetailsPage({ params }: { params: Params }) {
   const t = getMessages();
   const course = await loadCourse(params);
-  const [contactOptions, reviews, related] = await Promise.all([
+  const [contactOptions, reviews, related, availability, viewer] = await Promise.all([
     getInstructorContactOptions(course.instructor.id),
     getReviewsOverview({ courseId: course.id }),
     getRelatedCourses(course),
+    getCourseBookingAvailability(course.id),
+    getCurrentUser(),
   ]);
   const perSession = pricePerSession(course.priceAgorot, course.sessionsCount);
   const hasStarted = course.startDate <= todayIsoDate();
@@ -142,6 +147,11 @@ export default async function CourseDetailsPage({ params }: { params: Params }) 
                     status={course.status}
                   />
                 </div>
+                <BookingCta
+                  courseId={course.id}
+                  availability={availability}
+                  viewerRole={viewer?.role ?? null}
+                />
                 <div className="grid gap-3 border-t border-line pt-5">
                   <div className="grid gap-1">
                     <h2 className="font-bold">{t.course.contactTitle}</h2>

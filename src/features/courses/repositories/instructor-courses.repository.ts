@@ -94,6 +94,9 @@ interface CourseRow {
   end_date: string | null;
   sessions_count: number | null;
   cover_image_path: string | null;
+  booking_enabled: boolean;
+  allow_cash_payment: boolean;
+  deposit_agorot: number | null;
   schedule: unknown;
   issues: string[];
 }
@@ -108,6 +111,7 @@ export async function findOwnCourse(
             cat.slug as category_slug, loc.slug as city_slug, c.venue_name, c.venue_address,
             c.min_age, c.max_age, c.price_agorot, c.capacity, c.reserved_seats,
             c.start_date, c.end_date, c.sessions_count, c.cover_image_path,
+            c.booking_enabled, c.allow_cash_payment, c.deposit_agorot,
             coalesce((select jsonb_agg(jsonb_build_object('day', s.day_of_week, 'start', to_char(s.start_time, 'HH24:MI'),
                                                           'end', to_char(s.end_time, 'HH24:MI'))
                                        order by s.day_of_week, s.start_time)
@@ -142,6 +146,9 @@ export async function findOwnCourse(
     coverPath: row.cover_image_path,
     coverUrl: resolveMediaUrl(row.cover_image_path),
     schedule: parseWeeklySchedule(row.schedule),
+    bookingEnabled: row.booking_enabled,
+    allowCashPayment: row.allow_cash_payment,
+    depositAgorot: row.deposit_agorot,
     issues: toIssues(row.issues),
   };
 }
@@ -167,6 +174,13 @@ export interface CourseWrite {
   sessionsCount: number | null;
   coverPath: string | null;
 }
+
+/** Booking settings ($n, $n+1, $n+2 after the content parameters). */
+const bookingParams = ({ input }: CourseWrite) => [
+  input.bookingEnabled,
+  input.allowCash,
+  input.deposit ?? null,
+];
 
 const writeParams = ({ input, categoryId, locationId, sessionsCount, coverPath }: CourseWrite) => [
   input.title,
@@ -195,10 +209,10 @@ export async function insertOwnCourse(
     `insert into public.courses (
        title, summary, description, category_id, location_id, venue_name, venue_address,
        min_age, max_age, price_agorot, capacity, start_date, end_date, sessions_count, cover_image_path,
-       instructor_id
-     ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+       instructor_id, booking_enabled, allow_cash_payment, deposit_agorot
+     ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
      returning id`,
-    [...writeParams(data), instructorId],
+    [...writeParams(data), instructorId, ...bookingParams(data)],
   );
   return row!.id;
 }
@@ -219,10 +233,11 @@ export async function updateOwnCourse(
         title = $1, summary = $2, description = $3, category_id = $4, location_id = $5, venue_name = $6,
         venue_address = $7, min_age = $8, max_age = $9, price_agorot = $10, capacity = $11, start_date = $12,
         end_date = $13, sessions_count = $14, cover_image_path = $15,
+        booking_enabled = $18, allow_cash_payment = $19, deposit_agorot = $20,
         status = coalesce($17::public.course_status, status),
         status_reason = case when $17::text is null then status_reason else null end
       where id = $16`,
-    [...writeParams(data), courseId, nextStatus],
+    [...writeParams(data), courseId, nextStatus, ...bookingParams(data)],
   );
 }
 
@@ -299,4 +314,13 @@ export async function countRecentViews(tx: DbExecutor, instructorId: string, day
     [instructorId, days],
   );
   return row?.views ?? 0;
+}
+
+/** Whether the instructor's running subscription includes the booking & payments add-on. */
+export async function hasBookingAddon(tx: DbExecutor, instructorId: string): Promise<boolean> {
+  const [row] = await tx.query<{ active: boolean }>(
+    "select public.instructor_has_booking_addon($1) as active",
+    [instructorId],
+  );
+  return row?.active === true;
 }

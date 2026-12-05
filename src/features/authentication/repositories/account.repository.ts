@@ -57,3 +57,8 @@ export async function updateOwnProfile(
     input.phone,
   ]);
 }
+
+/** Sets the caller's own phone number (RLS: users_update_self). */
+export async function updateOwnPhone(tx: DbExecutor, userId: string, phone: string): Promise<void> {
+  await tx.query("update public.users set phone = $2 where id = $1", [userId, phone]);
+}

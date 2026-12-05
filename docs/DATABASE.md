@@ -99,6 +99,7 @@ added in the stage that owns them (see ARCHITECTURE.md §5).
 | `20261206000100_marketplace_read_models`  | `today_il()`, `normalize_arabic()`, public views, `record_course_view()` |
 | `20261207000100_accounts_and_rate_limits` | Sign-up provisioning trigger, e-mail sync, slug generator, e-mail guard, rate limiter |
 | `20261208000100_instructor_management`    | Publication requirements, `submit_course`, plan quota, trial/plan functions, seat status, last-slot trigger, listing requires a subscription, `run_maintenance` |
+| `20261209000100_bookings_flow`            | Booking/payment settings, seat-sync trigger, `course_booking_options`, `create_booking`, online payment + signed-result functions, refunds, instructor decisions, commission earn/reverse, ledger entries, hold release, `run_maintenance` (booking steps) |
 
 Adding a migration: create `database/migrations/<YYYYMMDDHHMMSS>_<name>.sql`,
 never edit an applied one, run `npm run test:db`, document it here.
@@ -170,6 +171,39 @@ Triggers and rules:
 - Supabase only: `database/supabase/storage-policies.sql` creates the public
   `course-images` and `avatars` buckets and owner-folder upload/delete policies.
 
+## Bookings & payments (Stage 5)
+
+All functions are `SECURITY DEFINER` and check the caller themselves (inside them
+`is_privileged()` is always true, so every check is explicit). Business errors use
+`P0001` with stable codes, mapped to Arabic by `mapBookingError` / `mapPaymentError`.
+
+| Function | Who | Effect |
+| -------- | --- | ------ |
+| `course_booking_options(course)` → jsonb | anyone | Releases expired holds first. `{available, reason: not_listed\|disabled\|addon_inactive\|full, options[], price, deposit, seats_left, hold_minutes, commission_rate_bps}`. Options: `full_online`; `deposit_online` when a deposit is set; `cash` when allowed |
+| `create_booking(course, child, option, notes, idempotency_key)` → uuid | parent | Idempotent per key (`idempotency_conflict` if reused differently). Requires a phone on file (`phone_required`) and own child (`child_not_found`). Locks the course row, then: availability (`booking_unavailable:<reason>`), option (`payment_option_unavailable`), age at `greatest(start, today)` (`child_age_mismatch`), no active booking (`already_booked`). Snapshots price, deposit, online/offline amounts and commission; inserts a `pending` commission row |
+| `start_online_payment(booking, method, provider)` → (payment_id, amount, kind) | parent (owner) | Full price, deposit, or (later) balance; cancels earlier pending attempts; booking `payment_status → pending`. `payment_hold_expired`, `payment_not_needed` |
+| `attach_payment_reference(payment, ref)` | parent (owner) | Stores the provider's reference |
+| `apply_payment_result(provider, ref, succeeded, reason)` → jsonb | **system only** (42501 otherwise) | `confirmed` (ledger `online_payment`, booking `confirmed` + `paid`/`deposit_paid`, commission earned), `failed`, `refund_required` (booking no longer awaiting payment), `already_processed` |
+| `open_refund(payment, amount, reason)` | owner instructor / admin (via `cancel_booking`) | `invalid_refund_amount:<max>`; refund `processing`; audit entry |
+| `open_system_refund(payment)`, `complete_refund(refund, ok, ref, failure)` | system | Late payments; provider verdict → ledger `refund` (negative), payment status `refunded` / `partially_refunded` |
+| `confirm_booking(booking)` | owner instructor / admin | Pending **cash** bookings |
+| `reject_booking(booking, reason)` | owner instructor / admin | Pending and not yet paid; reverses the pending commission |
+| `cancel_booking(booking, reason, refund_agorot)` → refund id | parent: pending & unpaid only; owner instructor / admin: pending or confirmed | Frees the seat, reverses the commission (earned ones only if `billing.reverse_commission_on_cancel`), opens a refund (default: everything refundable); audit entry |
+| `record_offline_payment(booking)` | owner instructor / admin | Cash price, or the balance after a deposit → `paid` (confirms a pending cash booking) |
+| `release_expired_booking_holds(course)` | internal | Unpaid online `pending` bookings older than `bookings.payment_hold_minutes` → `canceled` (`payment_expired`) |
+| `run_maintenance()` | system | + holds released, confirmed bookings of ended courses → `completed`, still-pending ones → `canceled` (`course_ended`) |
+
+Triggers and rules:
+
+- `bookings_sync_reserved_seats`: every insert / status change adds or frees one seat;
+  the existing capacity CHECK makes overbooking impossible under concurrency.
+- Commission ledger: earning writes a negative `commission` entry, reversing a positive
+  `commission_reversal`; payments `online_payment` (+), refunds `refund` (−). The ledger
+  stays append-only; balances are sums.
+- New settings: `bookings.payment_hold_minutes` (30, public), `billing.reverse_commission_on_cancel` (true).
+- `bookings_cancellation_fields` now allows a system cancellation (`payment_expired`,
+  `course_ended`) without `canceled_by_role`.
+
 ## Seeds
 
 - `database/seeds/0001_reference_data.sql` — **real** configuration: Triangle region,
@@ -178,7 +212,7 @@ Triggers and rules:
 - `database/seeds/demo/0001_demo_data.sql` — fictional demonstration data: 12 instructors
   (one pending), 6 parents, 10 children, 37 courses (28 public; the rest draft, pending,
   suspended, expired, completed or owned by the pending instructor — useful for testing
-  visibility), 31 bookings with commission snapshots, 10 reviews. Dates are relative to
+  visibility), 31 bookings with commission snapshots, matching payments (simulated `demo-…` references or cash) and ledger entries, deposits on 4 courses, 10 reviews. Dates are relative to
   the load date. Ids follow `d0000000-0000-4000-8000-…`, e-mails `@demo.nashat.invalid`,
   `users.is_demo = true`. Idempotent. Covers: `public/demo/covers/` (generated).
   Demo logins (local provider only): every demo account has the password

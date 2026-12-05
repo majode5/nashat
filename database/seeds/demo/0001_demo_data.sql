@@ -416,6 +416,63 @@ from (
 ) b
 where c.id = b.id and c.id in (select pg_temp.demo_id(n) from generate_series(1001, 1037) n);
 
+-- Optional online deposit (20%) on the courses whose demo bookings use one.
+update public.courses c
+set deposit_agorot = (round(c.price_agorot * 0.002) * 100)::int
+where c.id in (select pg_temp.demo_id(n) from unnest(array[1001, 1003, 1005, 1011]) n)
+  and c.deposit_agorot is null;
+
+-- Parents leave a phone number when booking (fictional numbers).
+update public.users u
+set phone = '+972500000' || n
+from unnest(array[201, 202, 203, 204, 205, 206]) n
+where u.id = pg_temp.demo_id(n) and u.phone is null;
+
+-- Commission per booking: earned once confirmed, pending before.
+insert into public.commissions (booking_id, instructor_id, base_amount_agorot, rate_bps, amount_agorot, status, earned_at, created_at)
+select b.id, b.instructor_id, b.course_price_agorot, b.commission_rate_bps, b.commission_agorot,
+       case when b.status in ('confirmed', 'completed') then 'earned'::public.commission_status
+            else 'pending'::public.commission_status end,
+       case when b.status in ('confirmed', 'completed') then b.confirmed_at end,
+       b.created_at
+from public.bookings b
+join public.users u on u.id = b.parent_id and u.is_demo
+where not exists (select 1 from public.commissions x where x.booking_id = b.id);
+
+-- Simulated online payments and cash received for the paid demo bookings.
+insert into public.payments (booking_id, kind, method, provider, provider_reference, amount_agorot, status,
+                             succeeded_at, confirmed_by, created_at)
+select b.id,
+       case when b.payment_status = 'deposit_paid' then 'deposit'::public.payment_kind else 'full'::public.payment_kind end,
+       case when b.payment_option = 'cash' then 'cash'::public.payment_method else 'card'::public.payment_method end,
+       case when b.payment_option = 'cash' then 'cash' else 'simulated' end,
+       case when b.payment_option = 'cash' then null else 'demo-' || b.id end,
+       case when b.payment_option = 'cash' then b.amount_offline_agorot else b.amount_online_agorot end,
+       'succeeded', b.created_at + interval '5 minutes',
+       case when b.payment_option = 'cash' then b.instructor_id end,
+       b.created_at
+from public.bookings b
+join public.users u on u.id = b.parent_id and u.is_demo
+where b.payment_status in ('paid', 'deposit_paid')
+  and not exists (select 1 from public.payments x where x.booking_id = b.id);
+
+-- Ledger: online money collected for the instructor, minus earned commissions.
+insert into public.financial_ledger_entries (instructor_id, entry_type, amount_agorot, booking_id, payment_id, description, created_at)
+select b.instructor_id, 'online_payment', p.amount_agorot, b.id, p.id, p.kind::text, p.succeeded_at
+from public.payments p
+join public.bookings b on b.id = p.booking_id
+join public.users u on u.id = b.parent_id and u.is_demo
+where p.provider <> 'cash' and p.status = 'succeeded'
+  and not exists (select 1 from public.financial_ledger_entries l where l.payment_id = p.id);
+
+insert into public.financial_ledger_entries (instructor_id, entry_type, amount_agorot, booking_id, commission_id, description, created_at)
+select c.instructor_id, 'commission', -c.amount_agorot, c.booking_id, c.id, 'commission', c.earned_at
+from public.commissions c
+join public.bookings b on b.id = c.booking_id
+join public.users u on u.id = b.parent_id and u.is_demo
+where c.status = 'earned' and c.amount_agorot > 0
+  and not exists (select 1 from public.financial_ledger_entries l where l.commission_id = c.id);
+
 -- -----------------------------------------------------------------------------
 -- Reviews (verified when linked to a booking)
 -- -----------------------------------------------------------------------------

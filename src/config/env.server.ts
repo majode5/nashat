@@ -22,6 +22,16 @@ const serverEnvSchema = z.object({
   ALLOW_EMBEDDED_DATABASE: booleanFlag.optional(),
   /** Payment adapter key; only "simulated" exists until a real provider is selected. */
   PAYMENT_PROVIDER: z.enum(["simulated"]).default("simulated"),
+  /**
+   * Signs payment notifications (webhooks) of the payment provider. Required in
+   * production; development uses a random per-process secret.
+   */
+  PAYMENT_WEBHOOK_SECRET: z.string().min(32).optional(),
+  /**
+   * The simulated provider takes no real money, so production refuses it
+   * (online payment options are hidden) unless this is set for a preview.
+   */
+  ALLOW_SIMULATED_PAYMENTS: booleanFlag.optional(),
   /** Shared secret for scheduled jobs (course expiry, trial reminders). */
   CRON_SECRET: z.string().min(16).optional(),
   /** Exposes /design-system. Defaults to enabled outside production. */
@@ -56,6 +66,8 @@ export function getServerEnv(): ServerEnv {
       DATABASE_URL: process.env.DATABASE_URL || undefined,
       ALLOW_EMBEDDED_DATABASE: process.env.ALLOW_EMBEDDED_DATABASE || undefined,
       PAYMENT_PROVIDER: process.env.PAYMENT_PROVIDER || undefined,
+      PAYMENT_WEBHOOK_SECRET: process.env.PAYMENT_WEBHOOK_SECRET || undefined,
+      ALLOW_SIMULATED_PAYMENTS: process.env.ALLOW_SIMULATED_PAYMENTS || undefined,
       CRON_SECRET: process.env.CRON_SECRET || undefined,
       ENABLE_DESIGN_SYSTEM_PAGE: process.env.ENABLE_DESIGN_SYSTEM_PAGE || undefined,
       SHOW_DEMO_DATA: process.env.SHOW_DEMO_DATA || undefined,

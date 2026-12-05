@@ -1,6 +1,6 @@
 # Project status
 
-_Last updated: 2026-12-05 — Stage 4 complete, awaiting approval for Stage 5._
+_Last updated: 2026-12-05 — Stage 5 complete, awaiting approval for Stage 6._
 
 ## Stage plan
 
@@ -10,8 +10,8 @@ _Last updated: 2026-12-05 — Stage 4 complete, awaiting approval for Stage 5._
 | 2   | Marketplace (homepage search, filters, categories, course cards & details, instructor profiles, demo data)       | ✅ Complete |
 | 3   | User accounts (auth, parent/instructor accounts, RBAC, profiles, rate limiting)                                  | ✅ Complete |
 | 4   | Instructor management (dashboard, course editor, validation, publication rules, limits, trial)                   | ✅ Complete |
-| 5   | Bookings & payments (booking RPC, availability, deposits, provider abstraction, commissions, simulated payments) | ⏳ Next     |
-| 6   | Administration (dashboard, moderation, pricing/settings, finance, geography, audit log UI)                       | Pending     |
+| 5   | Bookings & payments (booking RPC, availability, deposits, provider abstraction, commissions, simulated payments) | ✅ Complete |
+| 6   | Administration (dashboard, moderation, pricing/settings, finance, geography, audit log UI)                       | ⏳ Next     |
 | 7   | Communication & reviews (messaging, notifications, inquiries, reviews)                                           | Pending     |
 | 8   | Testing & deployment (E2E, security review, responsiveness, performance, deployment docs)                        | Pending     |
 
@@ -61,21 +61,34 @@ _Last updated: 2026-12-05 — Stage 4 complete, awaiting approval for Stage 5._
 - [x] Duplicate, unpublish, archive and delete courses
 - [x] 245 automated tests: 163 unit, 51 embedded-DB integration, 31 PostgreSQL integration (+ a Playwright walkthrough of every instructor flow)
 
+## Stage 5 — delivered
+
+- [x] Booking box on the course page and booking form: own children with age check (age at course start), full payment / deposit / cash, card or Bit, phone asked once, consent for sharing the child's first name and age
+- [x] `create_booking()` in one transaction (ADR-15): row lock, every rule re-checked, idempotency key against double submits, price/deposit/commission snapshots; seats follow bookings by trigger, overbooking impossible
+- [x] Payment provider abstraction + simulated provider: hosted checkout page, HMAC-signed notifications, webhook route, replay-safe; online payment refused in production unless explicitly allowed
+- [x] Seat hold for unpaid online bookings (30 min ⚙️), released automatically; late payments refunded automatically
+- [x] Parent bookings pages (status, payment, amounts, pay again, cancel while pending)
+- [x] Instructor bookings page (confirm / reject / cancel with chosen refund / record cash or balance) and finance page (ledger totals, entries); dashboard alert for pending decisions
+- [x] Commission earned on confirmation, reversed on cancel/reject (⚙️ for earned ones); append-only ledger for payments, commissions and refunds; audit entries for refunds, cancellations, rejections and cash records
+- [x] Course editor booking settings (requires the booking add-on)
+- [x] 286 automated tests: 190 unit, 56 embedded-DB integration, 40 PostgreSQL integration (+ a Playwright walkthrough of the booking, payment, refund and finance flows)
+
 ## Not yet implemented (by design — later stages)
 
 - Admin dashboard incl. instructor approval and course moderation (Stage 6)
-- Paid subscription billing (after the trial) and the payment provider (Stages 5–6); until then an ended trial leaves courses unlisted (`past_due`)
+- Paid subscription billing (after the trial) and a real payment provider (Stage 6 / before launch); until then an ended trial leaves courses unlisted (`past_due`)
 - Trial-ending reminders (notifications, Stage 7); instructor avatar upload and course galleries (storage is ready)
-- Booking settings per course (online booking, cash, deposit) — with bookings in Stage 5
 - Changing the login e-mail; account deletion requests
-- Booking transaction RPC (Stage 5)
-- Payment provider adapters, settlement & refund workflows (Stage 5)
-- Booking and "ask the instructor" buttons — intentionally absent until Stages 5 and 7 (no placeholder buttons)
+- Instructor payouts/settlements, commission invoices for cash bookings, failed-refund follow-up and admin booking management (Stage 6)
+- Booking notifications (e-mail/in-app) for parents and instructors (Stage 7)
+- "Ask the instructor" button — intentionally absent until Stage 7 (no placeholder buttons)
 - E2E tests with Playwright (Stage 8)
 
 ## Open decisions (need product/legal input)
 
 - Cancellation, refund and settlement policies (intentionally not hardcoded)
 - Real payment provider (credit cards + Bit) and its legal/security requirements
+- Interim booking rules chosen in Stage 5 (all easy to change): online bookings confirm automatically on payment while cash bookings need the instructor; parents cancel only pending bookings (confirmed ones via the instructor); the instructor chooses the refund amount (default: all paid online); commission earned at confirmation and reversed on cancellation (setting); 30-minute seat hold; age checked at course start
+- Whether the platform collects commission on cash bookings by invoice or by offsetting payouts (Stage 6)
 - Whether course submissions keep requiring admin approval at launch (`courses.require_admin_approval`, default: yes)
 - Whether edits to an already published course need re-approval (currently: no — edits go live; administrators can suspend a course in Stage 6)

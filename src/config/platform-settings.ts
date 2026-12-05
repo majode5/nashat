@@ -11,6 +11,12 @@ import { z } from "zod";
  */
 export const platformSettingSchemas = {
   "billing.commission_rate_bps": z.number().int().min(0).max(10_000),
+  "billing.reverse_commission_on_cancel": z.boolean(),
+  "bookings.payment_hold_minutes": z
+    .number()
+    .int()
+    .min(5)
+    .max(24 * 60),
   "trial.enabled": z.boolean(),
   "trial.duration_months": z.number().int().min(0).max(36),
   "trial.reminder_days_before_end": z.array(z.number().int().positive().max(365)).max(10),

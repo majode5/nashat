@@ -42,6 +42,8 @@ const completeInput: CourseEditorInput = {
   endDate: addDays(35),
   sessionsCount: 5,
   schedule: [{ day: 2, start: "16:00", end: "17:30" }],
+  bookingEnabled: false,
+  allowCash: false,
 };
 
 async function createCourse(n: number, input: CourseEditorInput, cover: string | null): Promise<string> {

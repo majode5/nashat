@@ -177,11 +177,52 @@ trigger). Duplicating copies content and schedule but not dates or the cover.
 
 - Booking status (`pending → confirmed / rejected / canceled → completed`) is separate from
   payment status (`unpaid, pending, deposit_paid, paid, partially_refunded, refunded`).
-- Payment options: `full_online`, `deposit_online` (rest paid to the instructor), `cash`.
-- One active booking per child per course (unique index); seats can never exceed
-  capacity (CHECK on `reserved_seats`), even under concurrency.
-- Cancellation, refund and settlement **policies are not hardcoded**; they will be
-  configured once decided.
+- A course is bookable when it is listed (published), the instructor has the **booking add-on**,
+  booking is enabled on the course, and seats are left. Otherwise parents only see contact options.
+- Payment options (chosen per course by the instructor):
+  - `full_online` — full price through the platform (card or Bit); **confirms immediately** on payment.
+  - `deposit_online` — only when the course has a deposit (must be below the price); the deposit is
+    paid online and confirms the booking; the rest is paid to the instructor, who records it.
+  - `cash` — only when the instructor allows it; the booking waits for the **instructor's confirmation**.
+- Only parents book, only for their own children. A phone number is required (asked once in the form).
+  Child data shared with the instructor: first name and age only (consent checkbox).
+- **Age rule:** the child's age at the course start (or today, if it already started) must be within
+  the course's age range.
+- One active booking per child per course; seats can never exceed capacity, even under concurrency
+  (row lock + CHECK). A double submit with the same form returns the same booking.
+- **Seat hold ⚙️:** an unpaid online booking holds its seat for `bookings.payment_hold_minutes` (30).
+  After that it is canceled (`payment_expired`) and the seat freed. A payment that arrives later is
+  refunded automatically.
+- Payment outcomes are trusted only from the provider's signed notification, never from the browser.
+- Booking rate limit: 10 attempts / 10 min per parent.
+
+### Cancellations and refunds
+
+- A parent may cancel a booking only while it is pending and unpaid. Confirmed bookings are canceled
+  by the instructor (the parent sees "contact the instructor").
+- The instructor may reject a pending, unpaid booking, or cancel a confirmed one. When canceling they
+  choose the refund (default: everything paid through the platform; 0 is allowed; never more than was
+  paid). The refund goes back through the payment provider; if it fails, the admin follows up (Stage 6).
+- Money paid in cash is settled between parent and instructor (outside the platform).
+- These are interim rules; the formal cancellation/refund policy is still an open decision.
+
+### Commission timing
+
+- The commission (10% of the full price ⚙️, snapshot on the booking) is **earned when the booking is
+  confirmed** (by payment or by the instructor) — also for cash bookings.
+- Rejecting or canceling reverses a pending commission; an already earned one is reversed when
+  `billing.reverse_commission_on_cancel` ⚙️ is true (default).
+
+### Instructor balance
+
+- `/dashboard/finance` shows the ledger: online payments − commissions − refunds − payouts = amount
+  the platform owes the instructor (negative = the instructor owes commission, e.g. from cash bookings).
+- Payouts/settlements and commission invoices for cash bookings are handled by the admin (Stage 6).
+
+### Course end
+
+- Daily maintenance marks confirmed bookings of ended courses `completed` and cancels bookings that
+  were never confirmed (`course_ended`).
 
 ## Messaging
 

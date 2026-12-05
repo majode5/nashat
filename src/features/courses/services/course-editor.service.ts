@@ -98,6 +98,14 @@ export async function saveMyCourse(request: SaveCourseRequest): Promise<SaveCour
         const fieldErrors: Record<string, string> = {};
         if (input.category && !categoryId) fieldErrors.category = t.errors.categoryInactive;
         if (input.city && !locationId) fieldErrors.city = t.errors.cityInactive;
+        // Turning booking on needs the add-on; a course that already takes bookings keeps it.
+        if (
+          input.bookingEnabled &&
+          !existing?.bookingEnabled &&
+          !(await repository.hasBookingAddon(tx, user.id))
+        ) {
+          fieldErrors.bookingEnabled = getMessages().bookings.errors.addonRequired;
+        }
         if (Object.keys(fieldErrors).length > 0) {
           throw new AppError("VALIDATION_FAILED", "Inactive catalog entry", {
             userMessage: getMessages().auth.errors.formInvalid,

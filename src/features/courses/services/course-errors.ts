@@ -61,6 +61,10 @@ export function mapCourseDbError(error: unknown): AppError | null {
       fieldErrors: { capacity: t.errors.capacityBelowBookings },
     });
   }
+  if (code === "23514" && constraint === "courses_deposit_below_price") {
+    const message = getMessages().bookings.errors.depositTooHigh;
+    return fail("VALIDATION_FAILED", message, { fieldErrors: { deposit: message } });
+  }
   if (code === "23001" || code === "23503") return fail("CONFLICT", t.errors.hasBookings);
   return null;
 }

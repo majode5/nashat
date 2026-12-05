@@ -4,6 +4,7 @@ import { LinkButton } from "@/components/ui";
 import { requireUser } from "@/features/authentication/server";
 import { CourseEditor } from "@/features/courses";
 import { getMyInstructorProfile } from "@/features/instructors/server";
+import { getMySubscriptionOverview } from "@/features/subscriptions/server";
 import { getMessages } from "@/i18n";
 import { getPublicSetting } from "@/lib/settings";
 import { todayIsoDate } from "@/utils/format";
@@ -16,11 +17,12 @@ export const metadata: Metadata = { title: getMessages().dashboard.editor.newTit
 export default async function NewCoursePage() {
   const t = getMessages().dashboard.editor;
   await requireUser({ roles: ["instructor"], next: "/dashboard/courses/new" });
-  const [categories, cities, requireApproval, profile] = await Promise.all([
+  const [categories, cities, requireApproval, profile, overview] = await Promise.all([
     getCategoryOptions(),
     getCityOptions(),
     getPublicSetting("courses.require_admin_approval"),
     getMyInstructorProfile(),
+    getMySubscriptionOverview(),
   ]);
 
   return (
@@ -40,6 +42,7 @@ export default async function NewCoursePage() {
         cities={cities}
         requireApproval={requireApproval}
         today={todayIsoDate()}
+        bookingAddonActive={overview.hasListingAccess && Boolean(overview.subscription?.bookingAddonActive)}
       />
     </div>
   );

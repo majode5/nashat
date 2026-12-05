@@ -23,13 +23,15 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const items: AccountNavItem[] = [
     { href: "/dashboard", label: t.dashboard.nav.overview },
     { href: "/dashboard/courses", label: t.dashboard.nav.courses, matchNested: true },
+    { href: "/dashboard/bookings", label: t.dashboard.nav.bookings },
+    { href: "/dashboard/finance", label: t.dashboard.nav.finance },
     { href: "/dashboard/subscription", label: t.dashboard.nav.subscription },
     { href: "/account/instructor", label: t.dashboard.nav.profile },
   ];
 
   return (
-    <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
-      <aside className="grid content-start gap-4">
+    <Container className="grid grid-cols-1 gap-6 py-8 sm:py-10 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
+      <aside className="grid min-w-0 grid-cols-1 content-start gap-4">
         <div className="grid gap-1">
           <p className="text-sm text-ink-muted">{t.dashboard.title}</p>
           <p className="truncate text-lg font-bold">{user.fullName}</p>

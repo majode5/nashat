@@ -6,6 +6,7 @@ import { requireUser } from "@/features/authentication/server";
 import { CourseEditor, CourseStatusBadge, isPubliclyListed } from "@/features/courses";
 import { getMyCourse } from "@/features/courses/server";
 import { getMyInstructorProfile } from "@/features/instructors/server";
+import { getMySubscriptionOverview } from "@/features/subscriptions/server";
 import { getMessages } from "@/i18n";
 import { getPublicSetting } from "@/lib/settings";
 import { todayIsoDate } from "@/utils/format";
@@ -28,12 +29,13 @@ export default async function EditCoursePage({
   const t = getMessages().dashboard;
   const { id } = await params;
   await requireUser({ roles: ["instructor"], next: `/dashboard/courses/${id}` });
-  const [course, categories, cities, requireApproval, profile, query] = await Promise.all([
+  const [course, categories, cities, requireApproval, profile, overview, query] = await Promise.all([
     getMyCourse(id),
     getCategoryOptions(),
     getCityOptions(),
     getPublicSetting("courses.require_admin_approval"),
     getMyInstructorProfile(),
+    getMySubscriptionOverview(),
     searchParams,
   ]);
   if (!course) notFound();
@@ -96,6 +98,7 @@ export default async function EditCoursePage({
         cities={cities}
         requireApproval={requireApproval}
         today={todayIsoDate()}
+        bookingAddonActive={overview.hasListingAccess && Boolean(overview.subscription?.bookingAddonActive)}
       />
     </div>
   );

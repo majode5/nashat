@@ -2,6 +2,44 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.5.0] — 2026-12-05 — Stage 5: Bookings & payments
+
+### Added
+
+- Booking flow: booking box on the course page (price, seats left, options),
+  `/courses/[id]/book` (child with age check, full / deposit / cash, card or Bit,
+  phone if missing, consent), parent pages `/account/bookings` and
+  `/account/bookings/[id]` (pay again while the seat is held, cancel while pending).
+- Instructor pages `/dashboard/bookings` (tabs, course filter; confirm, reject,
+  cancel with refund, record cash / balance) and `/dashboard/finance` (ledger
+  totals and entries); overview shows confirmed bookings and pending decisions.
+- Course editor: booking settings (enable booking — requires the add-on —, allow
+  cash, deposit below the price).
+- Payments feature: `PaymentProvider` interface and the `simulated` provider
+  (HMAC-SHA256 signed notifications, hosted page `/checkout/simulated/[id]`, no card
+  data); `POST /api/payments/webhooks/[provider]`; automatic refund of payments that
+  arrive after the hold expired.
+- Migration `20261209000100_bookings_flow`: `course_booking_options()`,
+  `create_booking()` (idempotent, row lock, snapshots), seat-sync trigger,
+  `start_online_payment()`, `apply_payment_result()` (system only), refunds,
+  `confirm/reject/cancel_booking()`, `record_offline_payment()`, commission earn /
+  reverse with ledger entries, payment holds, booking steps in `run_maintenance()`.
+- Settings `bookings.payment_hold_minutes` (30) and
+  `billing.reverse_commission_on_cancel` (true); env vars `PAYMENT_WEBHOOK_SECRET`,
+  `ALLOW_SIMULATED_PAYMENTS`.
+- Demo data: deposits on 4 courses, parent phones, payments, commissions and ledger
+  entries matching the demo bookings.
+- Tests: booking domain, validators and provider signatures (unit), the booking →
+  signed payment → refund flow on the embedded database, 9 PostgreSQL tests of the
+  booking functions (286 tests in total).
+
+### Changed
+
+- Account and dashboard layouts no longer overflow on narrow screens when the menu
+  has many items (also fixed the course list's tab row on mobile).
+- ADR-15 (bookings and money in database functions, signed payment results); API,
+  database, business-rule, deployment and development docs.
+
 ## [0.4.0] — 2026-12-05 — Stage 4: Instructor management
 
 ### Added

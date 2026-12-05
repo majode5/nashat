@@ -22,7 +22,12 @@ export default async function AccountLayout({ children }: { children: ReactNode 
 
   const items: AccountNavItem[] = [
     { href: "/account", label: t.nav.profile },
-    ...(user.role === "parent" ? [{ href: "/account/children", label: t.nav.children }] : []),
+    ...(user.role === "parent"
+      ? [
+          { href: "/account/bookings", label: t.nav.bookings, matchNested: true },
+          { href: "/account/children", label: t.nav.children },
+        ]
+      : []),
     ...(user.role === "instructor"
       ? [
           { href: "/account/instructor", label: t.nav.instructorProfile },
@@ -33,8 +38,8 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   ];
 
   return (
-    <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
-      <aside className="grid content-start gap-4">
+    <Container className="grid grid-cols-1 gap-6 py-8 sm:py-10 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
+      <aside className="grid min-w-0 grid-cols-1 content-start gap-4">
         <div className="grid gap-1">
           <p className="text-sm text-ink-muted">{t.title}</p>
           <p className="truncate text-lg font-bold">{user.fullName}</p>

@@ -73,6 +73,27 @@ Without `DATABASE_URL` the app uses the **local auth provider** (ADR-12):
   `courses.require_admin_approval` is true (approval UI arrives in Stage 6; set
   it to `false` in `app_settings` to publish directly while testing).
 
+### Bookings and payments in development
+
+Online payments use the **simulated provider** (no money, no card data). Try the flow:
+
+1. Sign in as `demo-206@demo.nashat.invalid` (parent, child زين, age 8) and open the course
+   "سباحة للمبتدئين" (`/courses/d0000000-0000-4000-8000-000000001001`) → **سجّل الآن**.
+2. Choose the child and a payment option (full, 20% deposit, or cash) → **متابعة إلى الدفع**.
+3. The simulated checkout page offers *إتمام الدفع (نجاح)* or *محاكاة رفض الدفع*. Success
+   confirms the booking; a decline leaves it pending so the parent can retry within 30 minutes.
+4. Sign in as `demo-101@…` (the course's instructor): `/dashboard/bookings` lists pending
+   cash bookings to confirm/reject, confirmed ones to cancel (with a refund) or to record the
+   cash/balance; `/dashboard/finance` shows the ledger.
+
+The simulated page signs its outcome exactly like a provider webhook, so the same verification
+code runs. To test the webhook by hand, a request without a valid `x-nashat-signature` header
+must answer 403.
+
+Demo courses with booking (course id suffix → instructor `demo-<n>`): 1001 → 101, 1003 → 102,
+1005 → 103 (full), 1009 → 105, 1011 → 106, 1014 → 107, 1017 → 108, 1022 → 110. Courses 1001,
+1003, 1005 and 1011 also offer a 20% deposit.
+
 ### Database on Supabase
 
 The migrations live in `database/migrations` and follow Supabase CLI naming.
@@ -150,7 +171,9 @@ The living style guide is at `/design-system` (development only).
 ## Payment providers
 
 Payments go through a `PaymentProvider` interface in `src/features/payments/providers`
-(Stage 5). The `simulated` adapter is the default (`PAYMENT_PROVIDER=simulated`).
+(ADR-15). The `simulated` adapter is the default (`PAYMENT_PROVIDER=simulated`).
+An adapter implements `createCheckout` (returns the provider reference and the URL of its hosted
+page), `verifyNotification` (signature check + parsing of the webhook body) and `refund`.
 To add a provider: implement the interface in a new adapter file, register it in the
 provider registry, add its key to the `PAYMENT_PROVIDER` enum in `src/config/env.server.ts`,
 and store credentials as server-only environment variables. Bookings do not change.

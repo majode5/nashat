@@ -10,6 +10,8 @@ import { withPublicScope } from "@/lib/db";
 /** Values used when a setting row is missing or invalid (same as the reference seed). */
 const FALLBACKS: { [K in PlatformSettingKey]: PlatformSettingValue<K> } = {
   "billing.commission_rate_bps": 1000,
+  "billing.reverse_commission_on_cancel": true,
+  "bookings.payment_hold_minutes": 30,
   "trial.enabled": true,
   "trial.duration_months": 6,
   "trial.reminder_days_before_end": [30, 7, 1],

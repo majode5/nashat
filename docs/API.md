@@ -25,7 +25,7 @@ also reachable with the anon key, which is why every table is protected by RLS.
 - Server actions return `Result<T>`-style objects for expected failures, so forms
   can show field errors without throwing.
 
-## Current surface (Stages 2–4)
+## Current surface (Stages 2–5)
 
 ### Pages (Server Components, read-only, visitor scope `anon`)
 
@@ -66,11 +66,25 @@ All pages are 🔒 instructor-only (`requireUser({ roles: ["instructor"] })`) an
 | `GET /dashboard/courses/[id]`    | Course editor; 404 unless the course is the caller's. `?saved=created\|duplicated\|submitted\|published`      |
 | `GET /dashboard/subscription`    | Start the free trial, current plan, change plan, booking add-on, cancel/resume                                 |
 
+### Bookings & payments (Stage 5)
+
+| Path                                   | Who          | Description |
+| -------------------------------------- | ------------ | ----------- |
+| `GET /courses/[id]` (booking box)      | everyone     | Shows price, seats left and payment options when the course is bookable (`course_booking_options()`); "full" when no seats; non-parents see a "parents only" note. Hidden when the instructor has no booking add-on or booking is off. |
+| `GET /courses/[id]/book`               | 🔒 parent    | Booking form: child (eligibility by age at course start), payment option, card/Bit, phone (only if the account has none), notes, consent. |
+| `GET /checkout/simulated/[paymentId]`  | 🔒 parent (owner) | The simulated provider's "hosted page": amount, course, child; buttons *complete* / *simulate decline*. Takes no card data. |
+| `GET /account/bookings`                | 🔒 parent    | Own bookings with status, payment, amounts and actions (pay again while the hold lasts, cancel while pending). |
+| `GET /account/bookings/[id]`           | 🔒 parent    | One booking. `?done=booked\|canceled`, `?payment=success\|failed\|late\|error` (hints only — the page always shows the recorded state). |
+| `GET /dashboard`                       | 🔒 instructor | Now also: confirmed-bookings count and an alert when cash bookings await a decision. |
+| `GET /dashboard/bookings`              | 🔒 instructor | Bookings of own courses. `?tab=pending\|confirmed\|completed\|closed`, `?course=<id>`, `?done=confirmed\|rejected\|canceled\|refunded\|refund_failed\|paid`. Parent name and phone are shown only here (needed to run the course). |
+| `GET /dashboard/finance`               | 🔒 instructor | Ledger totals (online payments, commission, refunds, payouts, balance owed), cash received directly, latest entries. |
+
 ### Route handlers
 
 | Route                | Description                                                                                                                                                                                            |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET\|POST /api/cron/maintenance` | Scheduled job (daily). `Authorization: Bearer <CRON_SECRET>` (constant-time compare) → 401 otherwise, 503 if `CRON_SECRET` is unset. Runs `public.run_maintenance()` and returns its counts as JSON (`courses_completed`, `courses_expired`, `courses_reverted_to_draft`, `trials_ended`, `subscriptions_canceled`). |
+| `GET\|POST /api/cron/maintenance` | Scheduled job (daily). `Authorization: Bearer <CRON_SECRET>` (constant-time compare) → 401 otherwise, 503 if `CRON_SECRET` is unset. Runs `public.run_maintenance()` and returns its counts as JSON (`courses_completed`, `courses_expired`, `courses_reverted_to_draft`, `trials_ended`, `subscriptions_canceled`, and since Stage 5 `booking_holds_released`, `bookings_completed`, `bookings_canceled_unconfirmed`). |
+| `POST /api/payments/webhooks/[provider]` | Payment provider notifications. Body ≤ 64 KB (413). Verified by the provider adapter (simulated: hex HMAC-SHA256 of the raw body in `x-nashat-signature`) → 403 on a bad signature, 404 for an unknown provider or payment reference. Applied in the system scope; idempotent. Response: `{received: true, outcome: confirmed\|failed\|refund_required\|already_processed}`. A payment for a booking whose hold expired is refunded automatically. |
 | `GET /media/[...path]` | Serves images uploaded to the **local** development storage (`.data/uploads`). Only app-generated paths (`<bucket>/<uuid>/<uuid>.webp`) are accepted; anything else is 404. `Content-Type: image/webp`, immutable cache. |
 | `GET /auth/callback` | Landing URL of e-mail links. `?code=` (Supabase PKCE) or `?token_hash=&type=` (Supabase OTP / local recovery), then redirect to `next` (same-site only). Invalid link → `/login?error=link` or `/forgot-password?error=link`. `Cache-Control: no-store`. |
 
@@ -127,6 +141,18 @@ logged on the server and shown as a generic message.
 | `bookingAddonAction`                   | `enabled` on\|off                                                                                                                                              | Toggles the booking & payments add-on                                                                                                                                                                                                                                                                           |
 | `cancellationAction`                   | `cancel` on\|off                                                                                                                                               | Cancel at the end of the trial/period, or resume                                                                                                                                                                                                                                                                |
 
+#### Booking & payment actions (Stage 5)
+
+| Action (feature)                       | Fields | Rules / effect |
+| -------------------------------------- | ------ | -------------- |
+| `createBookingAction` (bookings)       | `childId`, `option` full_online\|deposit_online\|cash, `method` card\|bit, `notes` ≤ 1000, `phone` (if missing), `consent`, `idempotencyKey` (UUID rendered with the form) | Parent only; rate limited 10 / 10 min per user. `create_booking()` re-checks everything under a course row lock. Online → redirect to the provider checkout; cash → `/account/bookings/<id>?done=booked`. A repeated submit with the same key returns the same booking. |
+| `payBookingAction`                     | `bookingId`, `method` | Parent's own pending online booking while its hold lasts → new checkout (earlier attempts canceled) |
+| `cancelMyBookingAction`                | `bookingId` | Parent; only while pending and unpaid → `?done=canceled` |
+| `simulatedCheckoutAction` (payments)   | `outcome` success\|failure | Simulated page only: builds a **signed** notification and processes it exactly like the webhook → `/account/bookings/<id>?payment=success\|failed\|late` |
+| `instructorBookingAction` (bookings)   | `bookingId`, `command` confirm\|reject\|cancel\|record_payment, `reason`, `refund` (₪; blank = everything paid online), `returnTo` | Course owner (or admin). Confirm: pending cash bookings. Reject: pending, not yet paid. Cancel: confirmed (or pending cash) — opens a refund ≤ the refundable amount (field error otherwise) and executes it with the provider. Record payment: cash price or the balance after a deposit. Redirects to `returnTo?done=<outcome>` (only under `/dashboard/bookings`). |
+
+The course editor (`saveCourseAction`) gained `bookingEnabled`, `allowCash` and `deposit` (₪, must be below the price); enabling booking requires the booking add-on.
+
 Server Actions accept bodies up to 6 MB (`experimental.serverActions.bodySizeLimit`)
 for image uploads; images are validated again on the server.
 
@@ -134,6 +160,5 @@ for image uploads; images are validated again on the server.
 
 | Stage | Surface                                                                                                                                                 |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 5     | Booking actions (create via transactional RPC, confirm, cancel); `POST /api/payments/webhook/[provider]`; more `/api/cron/*` jobs (trial reminders) |
 | 6     | Admin actions (approvals, moderation, settings, categories/locations)                                                                                   |
 | 7     | Messaging, reviews and notification actions                                                                                                             |

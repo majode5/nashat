@@ -19,7 +19,7 @@ Separate Supabase projects for **staging** and **production**. Production must s
 ## Environment variables
 
 See `.env.example`. `NEXT_PUBLIC_*` values are public. `DATABASE_URL`,
-`SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` are secrets: store them only in the
+`SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` and `PAYMENT_WEBHOOK_SECRET` are secrets: store them only in the
 host's encrypted settings.
 
 | Variable                  | Production value                                                                                                                                                                                                           |
@@ -33,6 +33,9 @@ host's encrypted settings.
 | `AUTH_SECRET`             | Not used with Supabase. Required (≥ 32 chars) only for a throwaway preview running the local provider. |
 | `STORAGE_PROVIDER`        | Leave unset (= `supabase` with Supabase Auth). `local` writes to the server's disk — not durable on serverless hosts. |
 | `CRON_SECRET`             | **Required** (≥ 16 chars, random). Without it `/api/cron/maintenance` answers 503 and ended courses/trials are not settled (search still hides ended courses by date). |
+| `PAYMENT_PROVIDER`        | `simulated` (the only adapter so far). |
+| `ALLOW_SIMULATED_PAYMENTS` | Leave unset in production: the simulated provider takes no real money, so online options are hidden and only cash bookings are offered. Set `true` only on demo/preview deployments. |
+| `PAYMENT_WEBHOOK_SECRET`  | ≥ 32 random chars. Signs/verifies payment notifications; required (with `ALLOW_SIMULATED_PAYMENTS`) for online payments in a production build. In development a random per-process secret is used. |
 
 The connection role must be allowed to `set role anon` / `set role authenticated`
 (true for Supabase's `postgres` role).
@@ -78,6 +81,19 @@ with `Authorization: Bearer <CRON_SECRET>`. On Vercel, add to `vercel.json`:
 
 (Vercel sends the `CRON_SECRET` header automatically; 22:15 UTC ≈ 00:15/01:15 in
 Israel.) Any other scheduler can `POST` the same URL. The job is idempotent.
+
+Since Stage 5 the job also releases expired payment holds and settles bookings of
+ended courses. Holds are also released whenever someone opens a course's booking
+options, so a daily run is enough; an hourly run (`"0 * * * *"`, where the plan
+allows it) keeps seat counts tidy for courses nobody is viewing.
+
+## Payment notifications (webhook)
+
+Providers send payment results to `POST <NEXT_PUBLIC_SITE_URL>/api/payments/webhooks/<provider>`
+(e.g. `/api/payments/webhooks/simulated`). The route verifies the signature before
+recording anything, answers 403 on a bad signature and is safe to retry. Bookings are
+never confirmed from the browser redirect alone. When a real provider is added, register
+this URL in its dashboard and store its signing secret in the host's encrypted settings.
 
 ## Database releases
 

@@ -88,5 +88,8 @@ export interface OwnCourse {
   coverPath: string | null;
   coverUrl: string | null;
   schedule: ScheduleSlot[];
+  bookingEnabled: boolean;
+  allowCashPayment: boolean;
+  depositAgorot: Agorot | null;
   issues: PublicationIssue[];
 }

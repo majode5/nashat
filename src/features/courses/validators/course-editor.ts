@@ -34,6 +34,22 @@ const optionalSlug = z.preprocess(
 
 const optionalDate = z.preprocess(blankToUndefined, z.iso.date({ error: t.date }).optional());
 
+/** An optional ₪ amount (accepts "1,200", "₪ 99.5"), converted to agorot. */
+const optionalShekels = (message: string) =>
+  z.preprocess(
+    (value) => (typeof value === "string" ? blankToUndefined(value.replace(/[,\s₪]/g, "")) : value),
+    z.coerce
+      .number({ error: message })
+      .positive({ error: message })
+      .max(MAX_PRICE_SHEKELS, { error: message })
+      .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6, { error: message })
+      .transform(shekelsToAgorot)
+      .optional(),
+  );
+
+/** A checkbox: "on" when ticked, absent otherwise. */
+const checkbox = z.preprocess((value) => value === "on" || value === "true" || value === true, z.boolean());
+
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: t.schedule });
 
 export const scheduleSlotSchema = z
@@ -91,25 +107,26 @@ export const courseEditorSchema = z
     venueAddress: optionalText(240),
     minAge: optionalInt(0, 18, t.age),
     maxAge: optionalInt(0, 18, t.age),
-    price: z.preprocess(
-      (value) => (typeof value === "string" ? blankToUndefined(value.replace(/[,\s₪]/g, "")) : value),
-      z.coerce
-        .number({ error: t.price })
-        .positive({ error: t.price })
-        .max(MAX_PRICE_SHEKELS, { error: t.price })
-        .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6, { error: t.price })
-        .transform(shekelsToAgorot)
-        .optional(),
-    ),
+    price: optionalShekels(t.price),
     capacity: optionalInt(1, 500, t.capacity),
     startDate: optionalDate,
     endDate: optionalDate,
     sessionsCount: optionalInt(1, 1000, t.sessions),
     schedule: scheduleSchema,
+    bookingEnabled: checkbox,
+    allowCash: checkbox,
+    deposit: optionalShekels(getMessages().bookings.errors.depositTooHigh),
   })
   .superRefine((input, ctx) => {
     if (input.minAge !== undefined && input.maxAge !== undefined && input.minAge > input.maxAge) {
       ctx.addIssue({ code: "custom", path: ["maxAge"], message: t.ageRange });
+    }
+    if (input.deposit !== undefined && input.price !== undefined && input.deposit >= input.price) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["deposit"],
+        message: getMessages().bookings.errors.depositTooHigh,
+      });
     }
     if (input.startDate && input.endDate && input.endDate < input.startDate) {
       ctx.addIssue({ code: "custom", path: ["endDate"], message: t.dateRange });

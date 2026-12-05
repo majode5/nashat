@@ -1,8 +1,9 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Card, CardBody, LinkButton } from "@/components/ui";
+import { Alert, Card, CardBody, LinkButton } from "@/components/ui";
 import { requireUser } from "@/features/authentication/server";
+import { getInstructorBookingCounts } from "@/features/bookings/server";
 import { OwnCourseList } from "@/features/courses";
 import { getMyCourses, getMyRecentViews } from "@/features/courses/server";
 import { getMyInstructorProfile } from "@/features/instructors/server";
@@ -20,11 +21,12 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default async function DashboardOverviewPage({ searchParams }: { searchParams: SearchParams }) {
   const t = getMessages().dashboard;
   await requireUser({ roles: ["instructor"], next: "/dashboard" });
-  const [profile, courses, overview, views30, params] = await Promise.all([
+  const [profile, courses, overview, views30, bookingCounts, params] = await Promise.all([
     getMyInstructorProfile(),
     getMyCourses(),
     getMySubscriptionOverview(),
     getMyRecentViews(30),
+    getInstructorBookingCounts(),
     searchParams,
   ]);
   if (!profile) notFound();
@@ -35,12 +37,7 @@ export default async function DashboardOverviewPage({ searchParams }: { searchPa
     { label: t.overview.stats.listed, value: count("published", "full") },
     { label: t.overview.stats.pending, value: count("pending_approval") },
     { label: t.overview.stats.drafts, value: count("draft") },
-    {
-      label: t.overview.stats.activeBookings,
-      value: courses
-        .filter((course) => ["published", "full", "pending_approval"].includes(course.status))
-        .reduce((sum, course) => sum + course.reservedSeats, 0),
-    },
+    { label: t.overview.stats.activeBookings, value: bookingCounts.confirmed },
     { label: t.overview.stats.views, value: courses.reduce((sum, course) => sum + course.viewCount, 0) },
     { label: t.overview.stats.views30, value: views30 },
   ];
@@ -60,6 +57,16 @@ export default async function DashboardOverviewPage({ searchParams }: { searchPa
       <CommandDoneAlert done={params.done} />
       <ProfileStatusAlert status={profile.status} reason={profile.statusReason} />
       <SubscriptionSummary overview={overview} />
+      {bookingCounts.pending > 0 && (
+        <Alert tone="info">
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            {t.overview.pendingBookings(bookingCounts.pending)}
+            <LinkButton href="/dashboard/bookings" variant="secondary" size="sm">
+              {t.overview.reviewBookings}
+            </LinkButton>
+          </span>
+        </Alert>
+      )}
 
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {stats.map((stat) => (
