@@ -1,0 +1,138 @@
+/*
+ * Global styles & design tokens.
+ *
+ * Token values are NOT defined here: they come from the brand configuration
+ * (src/config/brand) as CSS variables injected by the root layout. This file
+ * maps them onto Tailwind's theme so utilities like `bg-primary-700`,
+ * `text-ink`, `rounded-xl` and `font-display` follow the brand automatically.
+ */
+@import "tailwindcss";
+
+@theme inline {
+  /* Palette scales */
+  --color-primary-50: var(--brand-primary-50);
+  --color-primary-100: var(--brand-primary-100);
+  --color-primary-200: var(--brand-primary-200);
+  --color-primary-300: var(--brand-primary-300);
+  --color-primary-400: var(--brand-primary-400);
+  --color-primary-500: var(--brand-primary-500);
+  --color-primary-600: var(--brand-primary-600);
+  --color-primary-700: var(--brand-primary-700);
+  --color-primary-800: var(--brand-primary-800);
+  --color-primary-900: var(--brand-primary-900);
+  --color-primary-950: var(--brand-primary-950);
+
+  --color-accent-50: var(--brand-accent-50);
+  --color-accent-100: var(--brand-accent-100);
+  --color-accent-200: var(--brand-accent-200);
+  --color-accent-300: var(--brand-accent-300);
+  --color-accent-400: var(--brand-accent-400);
+  --color-accent-500: var(--brand-accent-500);
+  --color-accent-600: var(--brand-accent-600);
+  --color-accent-700: var(--brand-accent-700);
+  --color-accent-800: var(--brand-accent-800);
+  --color-accent-900: var(--brand-accent-900);
+  --color-accent-950: var(--brand-accent-950);
+
+  --color-neutral-50: var(--brand-neutral-50);
+  --color-neutral-100: var(--brand-neutral-100);
+  --color-neutral-200: var(--brand-neutral-200);
+  --color-neutral-300: var(--brand-neutral-300);
+  --color-neutral-400: var(--brand-neutral-400);
+  --color-neutral-500: var(--brand-neutral-500);
+  --color-neutral-600: var(--brand-neutral-600);
+  --color-neutral-700: var(--brand-neutral-700);
+  --color-neutral-800: var(--brand-neutral-800);
+  --color-neutral-900: var(--brand-neutral-900);
+  --color-neutral-950: var(--brand-neutral-950);
+
+  /* Semantic aliases — prefer these in components */
+  --color-background: var(--brand-background);
+  --color-surface: var(--brand-surface);
+  --color-ink: var(--brand-neutral-900);
+  --color-ink-muted: var(--brand-neutral-600);
+  --color-ink-subtle: var(--brand-neutral-500);
+  --color-line: var(--brand-neutral-200);
+  --color-line-strong: var(--brand-neutral-300);
+
+  --color-success: var(--brand-success);
+  --color-success-soft: var(--brand-success-soft);
+  --color-warning: var(--brand-warning);
+  --color-warning-soft: var(--brand-warning-soft);
+  --color-danger: var(--brand-danger);
+  --color-danger-soft: var(--brand-danger-soft);
+  --color-info: var(--brand-info);
+  --color-info-soft: var(--brand-info-soft);
+
+  /* Typography */
+  --font-display: var(--brand-font-display);
+  --font-sans: var(--brand-font-body);
+
+  /* Radii */
+  --radius-sm: var(--brand-radius-sm);
+  --radius-md: var(--brand-radius-md);
+  --radius-lg: var(--brand-radius-lg);
+  --radius-xl: var(--brand-radius-xl);
+  --radius-2xl: var(--brand-radius-2xl);
+}
+
+@theme {
+  --shadow-card: 0 1px 2px rgb(15 23 24 / 0.04), 0 4px 16px rgb(15 23 24 / 0.06);
+  --shadow-raised: 0 2px 6px rgb(15 23 24 / 0.06), 0 12px 32px rgb(15 23 24 / 0.1);
+  --animate-fade-in: fade-in 200ms ease-out both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background font-sans text-ink antialiased;
+    /* Arabic script needs a slightly taller line height than Latin. */
+    line-height: 1.7;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-ink;
+    line-height: 1.35;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary-600;
+  }
+
+  ::selection {
+    @apply bg-primary-200 text-primary-950;
+  }
+
+  /* Numbers inside RTL text (prices, times) keep a stable direction. */
+  .tabular-nums-isolate {
+    unicode-bidi: isolate;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

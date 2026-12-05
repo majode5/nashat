@@ -1,0 +1,55 @@
+# نشاط (Nashat)
+
+**كل دورات وأنشطة أطفالكم، بمكان واحد** — a marketplace connecting parents with local
+instructors, coaches and activity centers offering children's courses. Launching in
+Baqa al-Gharbiyye, Jatt and Zemer, built to expand to more cities without code changes.
+
+> **Status:** Stage 1 of 8 (architecture & foundation) is complete. See
+> [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+
+## Tech stack
+
+| Concern | Choice |
+|---|---|
+| Framework | Next.js 16 (App Router, React 19, Server Components) |
+| Language | TypeScript (strict) |
+| Styling | Tailwind CSS v4, tokens generated from the brand config |
+| Database / Auth | PostgreSQL via Supabase (row-level security on every table) |
+| Validation | Zod 4 |
+| Icons | Lucide |
+| Tests | Vitest + Testing Library (unit), PostgreSQL integration tests, Playwright (E2E, Stage 8) |
+
+## Quick start
+
+```bash
+npm install
+cp .env.example .env.local      # fill in Supabase values when available
+npm run dev                     # http://localhost:3000
+```
+
+The home page and the design system (`/design-system`) work without Supabase.
+Database setup is described in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+## Common commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build / server |
+| `npm run check` | Typecheck + lint + unit tests |
+| `npm run test:db` | Rebuilds a throwaway local PostgreSQL DB from migrations and runs DB integration tests |
+| `npm run db:apply -- --seed` | Applies migrations (+ reference seeds) to `$DATABASE_URL` |
+| `npm run format` | Prettier |
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, module boundaries, folder structure, security model, decisions |
+| [DATABASE.md](docs/DATABASE.md) | Schema, relationships, constraints, RLS, migrations |
+| [BUSINESS_RULES.md](docs/BUSINESS_RULES.md) | Pricing, commission, trial, course publication, booking rules |
+| [API.md](docs/API.md) | Server actions / route handlers and their contracts |
+| [DEVELOPMENT.md](docs/DEVELOPMENT.md) | Local setup, branding, adding/modifying features, testing |
+| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Environments, secrets, migrations, backups |
+| [CHANGELOG.md](docs/CHANGELOG.md) | Version history |
+| [PROJECT_STATUS.md](docs/PROJECT_STATUS.md) | Completed vs pending features, stage plan |

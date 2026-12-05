@@ -1,0 +1,72 @@
+import {
+  Backpack,
+  Basketball,
+  Bike,
+  BookOpenText,
+  Bot,
+  Brush,
+  Calculator,
+  ChessKing,
+  ChessKnight,
+  CodeXml,
+  Dumbbell,
+  Feather,
+  FlaskConical,
+  Footprints,
+  Goal,
+  Guitar,
+  HandFist,
+  Languages,
+  Lightbulb,
+  Mic,
+  Music,
+  Palette,
+  PersonStanding,
+  Piano,
+  Puzzle,
+  Sparkles,
+  Trophy,
+  Volleyball,
+  Waves,
+  type LucideIcon,
+} from "lucide-react";
+import { cn } from "@/utils/cn";
+import { DEFAULT_CATEGORY_ICON, isCategoryIconKey, type CategoryIconKey } from "../domain/category-icon-keys";
+
+const CATEGORY_ICONS: Record<CategoryIconKey, LucideIcon> = {
+  waves: Waves,
+  goal: Goal,
+  basketball: Basketball,
+  volleyball: Volleyball,
+  "person-standing": PersonStanding,
+  "hand-fist": HandFist,
+  palette: Palette,
+  brush: Brush,
+  music: Music,
+  piano: Piano,
+  guitar: Guitar,
+  mic: Mic,
+  feather: Feather,
+  footprints: Footprints,
+  "chess-king": ChessKing,
+  "chess-knight": ChessKnight,
+  languages: Languages,
+  calculator: Calculator,
+  bot: Bot,
+  "code-xml": CodeXml,
+  backpack: Backpack,
+  lightbulb: Lightbulb,
+  "flask-conical": FlaskConical,
+  "book-open-text": BookOpenText,
+  puzzle: Puzzle,
+  bike: Bike,
+  dumbbell: Dumbbell,
+  trophy: Trophy,
+  sparkles: Sparkles,
+};
+
+/** Renders a category icon from its stored key; unknown keys fall back safely. */
+export function CategoryIcon({ icon, className }: { icon: string; className?: string }) {
+  const Icon = CATEGORY_ICONS[isCategoryIconKey(icon) ? icon : DEFAULT_CATEGORY_ICON];
+  return <Icon className={cn("size-5", className)} aria-hidden />;
+}

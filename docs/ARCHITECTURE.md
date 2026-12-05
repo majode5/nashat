@@ -1,0 +1,152 @@
+# Architecture
+
+## 1. Overview
+
+نشاط is a **modular monolith**: one Next.js application and one PostgreSQL
+database, organised internally into independent feature modules with enforced
+boundaries. There are no microservices; each module could be extracted later
+because it communicates only through a public API.
+
+```
+ Browser (RTL Arabic UI)
+     │  HTML / RSC payloads, Server Actions
+     ▼
+ ┌───────────────────────────── Next.js app ─────────────────────────────┐
+ │ app/ (routes, layouts)  →  features/*/components  →  components/ui    │
+ │            │                                                          │
+ │            ▼ Server Actions / Route Handlers (thin)                   │
+ │ features/*/services   — authorization + use cases                     │
+ │ features/*/domain     — pure business rules (no I/O)                  │
+ │ features/*/repositories — data access (Supabase, user session)        │
+ │ features/payments/providers — payment adapters (simulated → real)     │
+ └────────────┬──────────────────────────────────────────────────────────┘
+              ▼
+ Supabase: Postgres (RLS + constraints + SECURITY DEFINER RPCs), Auth, Storage
+```
+
+## 2. Layers and dependency rules
+
+| Layer | Location | May depend on | Must not |
+|---|---|---|---|
+| Routes | `src/app` | features (public API), components, config | contain business rules or SQL |
+| Feature UI | `features/x/components` | `components/*`, own domain types, `i18n`, `utils` | fetch data directly |
+| Server actions / route handlers | `features/x/actions`, `src/app/api` | own services, validators | contain logic beyond parse → call → map errors |
+| Services | `features/x/services` | own domain + repositories, other features' **server** APIs, `src/services` | render UI |
+| Domain | `features/x/domain` | `utils`, `types` | perform I/O, import React/Next/Supabase |
+| Repositories | `features/x/repositories`, `src/repositories` | `lib/supabase` | contain business decisions |
+| Generic UI | `src/components/ui`, `src/components/layout` | `utils`, `i18n`, `config` | import features, services, repositories |
+
+Rules marked "must not" for imports are enforced by ESLint (`eslint.config.mjs`).
+
+## 3. Module boundaries
+
+Each feature exposes:
+
+- `@/features/<name>` — **client-safe** API (types, domain helpers, components);
+- `@/features/<name>/server` — **server-only** API (services), guarded by `server-only`.
+
+Deep imports (`@/features/courses/domain/...` from outside `courses`) fail lint.
+A feature owns its tables: only its repositories write them; other features call
+its services. Each feature folder has a `README.md` listing purpose, owned
+tables, dependencies and stage.
+
+| Feature | Responsibility |
+|---|---|
+| authentication | sessions, sign-up/in, role resolution helpers |
+| parents | parent profile, children (minimal data) |
+| instructors | instructor/center profiles, approval state |
+| courses | course lifecycle, publication rules, schedules, expiry |
+| categories | admin-managed categories, icon allow-list |
+| locations | regions/cities, expansion |
+| search | marketplace queries & filters |
+| subscriptions | plans, add-ons, trial, limits |
+| bookings | registrations, availability, overbooking prevention |
+| payments | provider abstraction, transactions, refunds, settlements, ledger |
+| commissions | commission calculation, instructor balances |
+| messaging | conversations, moderation, contact detection |
+| reviews | ratings, replies, moderation |
+| notifications | in-app notifications |
+| administration | admin dashboard, settings, audit log |
+
+## 4. Folder structure
+
+```
+.
+├── database/
+│   ├── migrations/      version-controlled SQL (Supabase CLI naming)
+│   ├── seeds/           0001_reference_data.sql (real config); demo/ (Stage 2)
+│   └── local/           Supabase stub for verifying on plain PostgreSQL
+├── docs/                project documentation
+├── scripts/db/          apply.sh, verify-local.sh
+├── src/
+│   ├── app/             routes; route-private components in _components/ _sections/
+│   ├── components/
+│   │   ├── ui/          design-system primitives (Button, Input, Card, …)
+│   │   ├── layout/      app shell (header, footer, container, brand tokens)
+│   │   └── shared/      brand-aware shared pieces (Logo, PriceTag)
+│   ├── config/          brand/, i18n, env (public/server), site, navigation, platform-settings
+│   ├── features/        feature modules (see above)
+│   ├── i18n/            message catalogs (ar) + getMessages()
+│   ├── lib/             supabase clients, error model
+│   ├── services/        cross-cutting server services (audit log, rate limit, …)
+│   ├── repositories/    shared data-access helpers
+│   ├── hooks/ types/ validators/ utils/
+└── tests/               setup/, unit/, integration/ (DB), e2e/ (Stage 8)
+```
+
+## 5. Security model
+
+1. **Authentication** — Supabase Auth; sessions in HTTP-only cookies via `@supabase/ssr`.
+2. **Authorization in depth** — every protected use case checks the role in its
+   service *and* the database enforces it again with RLS policies and guard
+   triggers. The UI hiding a button is never the only protection.
+3. **Write paths**
+   - Simple owner-scoped data (own profile, children, course drafts) → user session + RLS.
+   - Business operations (publishing, booking, payment, review, messaging) →
+     `SECURITY DEFINER` Postgres functions that re-check `auth.uid()` and run in
+     one transaction, or service code using the user session.
+   - The service-role client (bypasses RLS) is restricted to scheduled jobs,
+     webhooks and maintenance scripts.
+4. **Privilege escalation guards** — triggers stop users from changing their
+   role/status, instructors from approving themselves or self-publishing, and
+   anyone but the system from editing counters, ratings or seats.
+5. **Validation** — Zod at every trust boundary; DB constraints as the last line.
+6. **Secrets** — only `NEXT_PUBLIC_*` reaches the browser; server secrets live in
+   `env.server.ts` (import fails in client code).
+7. **Money** — integer agorot; prices/rates snapshotted on bookings & invoices;
+   append-only ledger and audit log.
+8. **Privacy** — children: first name + birth date only; no raw card data ever.
+9. **Headers** — `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
+   Rate limiting is added with authentication (Stage 3).
+
+## 6. Internationalisation
+
+Arabic only at launch, RTL by default. Ready for Hebrew/English:
+locale config in `src/config/i18n.ts`; UI strings in `src/i18n/messages/ar.ts`
+(typed so other catalogs must match); DB reference data in localized JSONB
+(`{"ar": …, "he": …, "en": …}`); components use logical CSS properties
+(`ms-`, `pe-`, `start-`) so LTR works without changes; all formatting goes through
+`src/utils/format` (Arabic with Western digits, `₪`, `Asia/Jerusalem`).
+
+## 7. Branding
+
+`src/config/brand/brand.config.ts` is the single source of truth for name,
+palette, typography, radii and logo colors. The root layout injects them as CSS
+variables; `globals.css` maps them to Tailwind tokens (`bg-primary-700`,
+`text-ink`, `font-display`). The logo geometry (`logo.ts`) feeds both the React
+`<LogoMark>` and the `/brand/logo-mark.svg` favicon route. A unit test enforces
+WCAG AA contrast for the palette.
+
+## 8. Architectural decisions
+
+| # | Decision | Rationale |
+|---|---|---|
+| ADR-1 | Modular monolith | One deployable keeps operations simple for a small team; boundaries keep it maintainable. |
+| ADR-2 | Supabase (Postgres + Auth + Storage) | Managed auth and storage with RLS, standard Postgres underneath (no lock-in for data). |
+| ADR-3 | Business invariants also in the DB | Overbooking, price completeness, commission consistency, append-only ledger hold even if app code has a bug. |
+| ADR-4 | Money as integer agorot, rates as basis points | No floating-point errors; TS `applyBasisPoints` mirrors SQL `round()`. |
+| ADR-5 | Business settings in DB, not code | Prices, commission, trial length editable by admins; validated by `platform-settings.ts`. |
+| ADR-6 | Payment provider interface + simulated adapter | Real provider (cards, Bit) can be added without touching bookings. |
+| ADR-7 | Self-hosted fonts from npm | No third-party font requests (privacy), deterministic offline builds. |
+| ADR-8 | No i18n library yet | One locale; typed catalogs keep the door open with zero runtime cost. |
+| ADR-9 | Migrations in `database/` (not `supabase/`) | Requested layout; Supabase CLI usage documented in DEVELOPMENT.md. |
