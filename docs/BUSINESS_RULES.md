@@ -5,11 +5,11 @@ Defaults come from `database/seeds/0001_reference_data.sql`.
 
 ## Subscription plans ⚙️
 
-| Plan (`code`) | Max active courses | Monthly price |
-|---|---:|---:|
-| Basic (`basic`) | 1 | ₪10 |
-| Standard (`standard`) | 5 | ₪20 |
-| Unlimited (`unlimited`) | unlimited (`NULL`) | ₪30 |
+| Plan (`code`)           | Max active courses | Monthly price |
+| ----------------------- | -----------------: | ------------: |
+| Basic (`basic`)         |                  1 |           ₪10 |
+| Standard (`standard`)   |                  5 |           ₪20 |
+| Unlimited (`unlimited`) | unlimited (`NULL`) |           ₪30 |
 
 - Stored in `subscription_plans` (`max_active_courses`, `monthly_price_agorot`).
 - Only **active published** courses (`published`, `full`) count toward the limit —
@@ -56,22 +56,39 @@ price is a positive integer column.
 
 ## Course statuses
 
-| Status | Meaning | Public | Counts toward plan |
-|---|---|---|---|
-| `draft` | Being edited; may be incomplete | no | no |
-| `pending_approval` | Submitted, waiting for admin | no | no |
-| `published` | Live and bookable | **yes** | **yes** |
-| `full` | Live, no seats left (`reserved_seats = capacity`) | **yes** | **yes** |
-| `completed` | End date passed, had registrations | no | no |
-| `expired` | End date passed without registrations | no | no |
-| `suspended` | Unpublished by an administrator | no | no |
-| `archived` | Hidden by the instructor | no | no |
+| Status             | Meaning                                           | Public  | Counts toward plan |
+| ------------------ | ------------------------------------------------- | ------- | ------------------ |
+| `draft`            | Being edited; may be incomplete                   | no      | no                 |
+| `pending_approval` | Submitted, waiting for admin                      | no      | no                 |
+| `published`        | Live and bookable                                 | **yes** | **yes**            |
+| `full`             | Live, no seats left (`reserved_seats = capacity`) | **yes** | **yes**            |
+| `completed`        | End date passed, had registrations                | no      | no                 |
+| `expired`          | End date passed without registrations             | no      | no                 |
+| `suspended`        | Unpublished by an administrator                   | no      | no                 |
+| `archived`         | Hidden by the instructor                          | no      | no                 |
 
 Automatic transitions (Stage 4): courses that stop meeting the publication
 requirements revert to `draft`; courses past their end date leave search
 immediately (queries filter on `end_date`) and are moved to `completed`/`expired`
 by a scheduled job. Instructors cannot self-publish, lift a suspension, or edit
 seats/ratings/view counters (database guard trigger).
+
+## Marketplace visibility & search (Stage 2)
+
+- A course appears publicly only if: status `published` or `full`, end date not yet
+  passed (Israel date), instructor approved and account active, category and location
+  active. Defined once in the `public_course_listings` view.
+- Full courses stay visible (marked «اكتمل العدد») until their end date; "available
+  only" hides them.
+- Seats badge: "limited" when ≤ max(3, 20% of capacity) seats remain.
+- Days filter: a course matches when **all** its weekly meetings fall on the selected days.
+- Rating filter and rating sort use the instructor's rating (courses with no reviews
+  never pass a rating filter).
+- Instructor contact details are public only with the instructor's consent
+  (`show_contact_info`). Booking and in-platform messaging arrive in Stages 5 and 7;
+  until then course pages show only working contact links.
+- Reviewer names are shortened to first name + initial of the last name.
+- Demo content is badged «بيانات تجريبية» and hidden in production by default.
 
 ## Bookings
 

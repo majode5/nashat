@@ -22,7 +22,11 @@ export default defineConfig({
         test: {
           name: "integration",
           environment: "node",
+          setupFiles: ["./tests/setup/node.setup.ts"],
           include: ["tests/integration/**/*.test.ts"],
+          // The embedded database takes a couple of seconds to build.
+          testTimeout: 30_000,
+          hookTimeout: 60_000,
         },
       },
     ],

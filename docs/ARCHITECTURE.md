@@ -17,24 +17,44 @@ because it communicates only through a public API.
  │            ▼ Server Actions / Route Handlers (thin)                   │
  │ features/*/services   — authorization + use cases                     │
  │ features/*/domain     — pure business rules (no I/O)                  │
- │ features/*/repositories — data access (Supabase, user session)        │
+ │ features/*/repositories — parameterized SQL via lib/db (scoped roles)  │
  │ features/payments/providers — payment adapters (simulated → real)     │
  └────────────┬──────────────────────────────────────────────────────────┘
               ▼
  Supabase: Postgres (RLS + constraints + SECURITY DEFINER RPCs), Auth, Storage
+ (local development without DATABASE_URL: embedded PGlite built from the same migrations)
 ```
+
+### Data access (`src/lib/db`)
+
+Repositories receive a `DbExecutor` and run parameterized SQL. Every request
+runs inside one transaction **as a PostgreSQL API role**:
+
+| Scope    | Role                                                               | Used for                                      |
+| -------- | ------------------------------------------------------------------ | --------------------------------------------- |
+| `public` | `anon`                                                             | Visitors (marketplace pages)                  |
+| `user`   | `authenticated` + `request.jwt.claims.sub` (so `auth.uid()` works) | Signed-in users (Stage 3+)                    |
+| `system` | connection owner (bypasses RLS)                                    | Scheduled jobs only — never a visitor request |
+
+The role switch uses `set_config(..., true)` (transaction-local), so pooled
+connections never leak identity. Because of this, **RLS applies to the app's
+own queries exactly as it would to the Supabase Data API**.
+
+Public read models (`public_course_listings`, `public_instructor_profiles`,
+`public_reviews`) centralize the marketplace visibility rules in SQL; feature
+repositories read them and never re-implement the rules.
 
 ## 2. Layers and dependency rules
 
-| Layer | Location | May depend on | Must not |
-|---|---|---|---|
-| Routes | `src/app` | features (public API), components, config | contain business rules or SQL |
-| Feature UI | `features/x/components` | `components/*`, own domain types, `i18n`, `utils` | fetch data directly |
-| Server actions / route handlers | `features/x/actions`, `src/app/api` | own services, validators | contain logic beyond parse → call → map errors |
-| Services | `features/x/services` | own domain + repositories, other features' **server** APIs, `src/services` | render UI |
-| Domain | `features/x/domain` | `utils`, `types` | perform I/O, import React/Next/Supabase |
-| Repositories | `features/x/repositories`, `src/repositories` | `lib/supabase` | contain business decisions |
-| Generic UI | `src/components/ui`, `src/components/layout` | `utils`, `i18n`, `config` | import features, services, repositories |
+| Layer                           | Location                                      | May depend on                                                              | Must not                                       |
+| ------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------- |
+| Routes                          | `src/app`                                     | features (public API), components, config                                  | contain business rules or SQL                  |
+| Feature UI                      | `features/x/components`                       | `components/*`, own domain types, `i18n`, `utils`                          | fetch data directly                            |
+| Server actions / route handlers | `features/x/actions`, `src/app/api`           | own services, validators                                                   | contain logic beyond parse → call → map errors |
+| Services                        | `features/x/services`                         | own domain + repositories, other features' **server** APIs, `src/services` | render UI                                      |
+| Domain                          | `features/x/domain`                           | `utils`, `types`                                                           | perform I/O, import React/Next/Supabase        |
+| Repositories                    | `features/x/repositories`, `src/repositories` | `lib/db`, `lib/supabase`, `lib/media`                                      | contain business decisions                     |
+| Generic UI                      | `src/components/ui`, `src/components/layout`  | `utils`, `i18n`, `config`                                                  | import features, services, repositories        |
 
 Rules marked "must not" for imports are enforced by ESLint (`eslint.config.mjs`).
 
@@ -50,23 +70,23 @@ A feature owns its tables: only its repositories write them; other features call
 its services. Each feature folder has a `README.md` listing purpose, owned
 tables, dependencies and stage.
 
-| Feature | Responsibility |
-|---|---|
-| authentication | sessions, sign-up/in, role resolution helpers |
-| parents | parent profile, children (minimal data) |
-| instructors | instructor/center profiles, approval state |
-| courses | course lifecycle, publication rules, schedules, expiry |
-| categories | admin-managed categories, icon allow-list |
-| locations | regions/cities, expansion |
-| search | marketplace queries & filters |
-| subscriptions | plans, add-ons, trial, limits |
-| bookings | registrations, availability, overbooking prevention |
-| payments | provider abstraction, transactions, refunds, settlements, ledger |
-| commissions | commission calculation, instructor balances |
-| messaging | conversations, moderation, contact detection |
-| reviews | ratings, replies, moderation |
-| notifications | in-app notifications |
-| administration | admin dashboard, settings, audit log |
+| Feature        | Responsibility                                                   |
+| -------------- | ---------------------------------------------------------------- |
+| authentication | sessions, sign-up/in, role resolution helpers                    |
+| parents        | parent profile, children (minimal data)                          |
+| instructors    | instructor/center profiles, approval state                       |
+| courses        | course lifecycle, publication rules, schedules, expiry           |
+| categories     | admin-managed categories, icon allow-list                        |
+| locations      | regions/cities, expansion                                        |
+| search         | marketplace queries & filters                                    |
+| subscriptions  | plans, add-ons, trial, limits                                    |
+| bookings       | registrations, availability, overbooking prevention              |
+| payments       | provider abstraction, transactions, refunds, settlements, ledger |
+| commissions    | commission calculation, instructor balances                      |
+| messaging      | conversations, moderation, contact detection                     |
+| reviews        | ratings, replies, moderation                                     |
+| notifications  | in-app notifications                                             |
+| administration | admin dashboard, settings, audit log                             |
 
 ## 4. Folder structure
 
@@ -98,7 +118,7 @@ tables, dependencies and stage.
 
 1. **Authentication** — Supabase Auth; sessions in HTTP-only cookies via `@supabase/ssr`.
 2. **Authorization in depth** — every protected use case checks the role in its
-   service *and* the database enforces it again with RLS policies and guard
+   service _and_ the database enforces it again with RLS policies and guard
    triggers. The UI hiding a button is never the only protection.
 3. **Write paths**
    - Simple owner-scoped data (own profile, children, course drafts) → user session + RLS.
@@ -139,14 +159,16 @@ WCAG AA contrast for the palette.
 
 ## 8. Architectural decisions
 
-| # | Decision | Rationale |
-|---|---|---|
-| ADR-1 | Modular monolith | One deployable keeps operations simple for a small team; boundaries keep it maintainable. |
-| ADR-2 | Supabase (Postgres + Auth + Storage) | Managed auth and storage with RLS, standard Postgres underneath (no lock-in for data). |
-| ADR-3 | Business invariants also in the DB | Overbooking, price completeness, commission consistency, append-only ledger hold even if app code has a bug. |
-| ADR-4 | Money as integer agorot, rates as basis points | No floating-point errors; TS `applyBasisPoints` mirrors SQL `round()`. |
-| ADR-5 | Business settings in DB, not code | Prices, commission, trial length editable by admins; validated by `platform-settings.ts`. |
-| ADR-6 | Payment provider interface + simulated adapter | Real provider (cards, Bit) can be added without touching bookings. |
-| ADR-7 | Self-hosted fonts from npm | No third-party font requests (privacy), deterministic offline builds. |
-| ADR-8 | No i18n library yet | One locale; typed catalogs keep the door open with zero runtime cost. |
-| ADR-9 | Migrations in `database/` (not `supabase/`) | Requested layout; Supabase CLI usage documented in DEVELOPMENT.md. |
+| #      | Decision                                                           | Rationale                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ADR-1  | Modular monolith                                                   | One deployable keeps operations simple for a small team; boundaries keep it maintainable.                                                                                                                                                                                                                                                                                                                                                               |
+| ADR-2  | Supabase (Postgres + Auth + Storage)                               | Managed auth and storage with RLS, standard Postgres underneath (no lock-in for data).                                                                                                                                                                                                                                                                                                                                                                  |
+| ADR-3  | Business invariants also in the DB                                 | Overbooking, price completeness, commission consistency, append-only ledger hold even if app code has a bug.                                                                                                                                                                                                                                                                                                                                            |
+| ADR-4  | Money as integer agorot, rates as basis points                     | No floating-point errors; TS `applyBasisPoints` mirrors SQL `round()`.                                                                                                                                                                                                                                                                                                                                                                                  |
+| ADR-5  | Business settings in DB, not code                                  | Prices, commission, trial length editable by admins; validated by `platform-settings.ts`.                                                                                                                                                                                                                                                                                                                                                               |
+| ADR-6  | Payment provider interface + simulated adapter                     | Real provider (cards, Bit) can be added without touching bookings.                                                                                                                                                                                                                                                                                                                                                                                      |
+| ADR-7  | Self-hosted fonts from npm                                         | No third-party font requests (privacy), deterministic offline builds.                                                                                                                                                                                                                                                                                                                                                                                   |
+| ADR-8  | No i18n library yet                                                | One locale; typed catalogs keep the door open with zero runtime cost.                                                                                                                                                                                                                                                                                                                                                                                   |
+| ADR-9  | Migrations in `database/` (not `supabase/`)                        | Requested layout; Supabase CLI usage documented in DEVELOPMENT.md.                                                                                                                                                                                                                                                                                                                                                                                      |
+| ADR-10 | Server data access with SQL (`pg`) + embedded PGlite for local dev | Typed, parameterized SQL over views keeps complex search fast and testable. Running each request as `anon`/`authenticated` keeps RLS in force. Without `DATABASE_URL`, an in-memory PGlite database is built from the real migrations + seeds, so `npm run dev` works with zero setup and integration tests always run. Supabase stays the platform (hosting, Auth, Storage). Production refuses the embedded DB unless `ALLOW_EMBEDDED_DATABASE=true`. |
+| ADR-11 | Search state in the URL (GET forms)                                | Shareable/bookmarkable results, back button works, filters work without JavaScript.                                                                                                                                                                                                                                                                                                                                                                     |

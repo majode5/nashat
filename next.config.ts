@@ -15,14 +15,14 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Database drivers load native/WASM assets at runtime; keep them out of the bundle.
+  serverExternalPackages: ["@electric-sql/pglite", "pg"],
   images: {
     remotePatterns: [
       // Supabase Storage (course images, avatars). The project host is read from env at build time.
       ...(process.env.NEXT_PUBLIC_SUPABASE_URL
         ? [{ protocol: "https" as const, hostname: new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname }]
         : []),
-      // Demonstration images only (see database/seeds/demo).
-      { protocol: "https" as const, hostname: "images.unsplash.com" },
     ],
   },
   async headers() {

@@ -4,6 +4,7 @@
 # Usage:
 #   DATABASE_URL=postgresql://... npm run db:apply            # migrations only
 #   DATABASE_URL=postgresql://... npm run db:apply -- --seed  # + reference seeds
+#   DATABASE_URL=postgresql://... npm run db:apply -- --seed --demo  # + DEMO data
 #
 # For a Supabase project prefer the Supabase CLI (see docs/DEVELOPMENT.md);
 # this script exists for plain PostgreSQL environments and CI.
@@ -18,9 +19,27 @@ for file in "$ROOT_DIR"/database/migrations/*.sql; do
   "${PSQL[@]}" -f "$file"
 done
 
-if [[ "${1:-}" == "--seed" ]]; then
+WITH_SEED=false
+WITH_DEMO=false
+for arg in "$@"; do
+  case "$arg" in
+    --seed) WITH_SEED=true ;;
+    --demo) WITH_DEMO=true ;;
+    *) echo "unknown option: $arg" >&2; exit 1 ;;
+  esac
+done
+
+if [[ "$WITH_SEED" == true ]]; then
   for file in "$ROOT_DIR"/database/seeds/*.sql; do
     echo "→ seed $(basename "$file")"
+    "${PSQL[@]}" -f "$file"
+  done
+fi
+
+# Demonstration data — NEVER run against production (see docs/DEVELOPMENT.md).
+if [[ "$WITH_DEMO" == true ]]; then
+  for file in "$ROOT_DIR"/database/seeds/demo/[0-9]*.sql; do
+    echo "→ demo seed $(basename "$file")"
     "${PSQL[@]}" -f "$file"
   done
 fi

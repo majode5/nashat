@@ -10,9 +10,32 @@
 
 ```bash
 npm install
-cp .env.example .env.local
 npm run dev
 ```
+
+That's all for development. With `DATABASE_URL` unset the server starts an
+**embedded in-memory PostgreSQL** (PGlite, `src/lib/db/embedded-driver.ts`)
+built from `database/local/supabase-stub.sql`, every migration, the reference
+seeds and the demo seed (≈1.5 s at the first request). Data resets on restart.
+
+To use a real database, copy `.env.example` to `.env.local` and set
+`DATABASE_URL` (see below).
+
+### Demo data
+
+`database/seeds/demo/` holds fictional instructors, parents, children, 28 public
+courses (plus draft/pending/suspended/expired/completed examples), bookings and
+reviews. Every account has `is_demo = true`, e-mails end in `@demo.nashat.invalid`
+and the UI shows a «بيانات تجريبية» badge on demo content.
+
+| Command                                | Effect                                      |
+| -------------------------------------- | ------------------------------------------- |
+| `DATABASE_URL=… npm run db:demo`       | Removes, then reloads demo data             |
+| `DATABASE_URL=… npm run db:demo:purge` | Removes all demo data (real data untouched) |
+| `npm run demo:covers`                  | Regenerates `public/demo/covers/*.svg`      |
+
+Visibility: `SHOW_DEMO_DATA=true|false`. Default: shown in development and on
+the embedded database, hidden in production. **Never load demo data into production.**
 
 ### Database on Supabase
 
@@ -29,9 +52,15 @@ psql "$DATABASE_URL" -f database/seeds/0001_reference_data.sql
 ```
 
 **Option B — psql:** `DATABASE_URL=<connection string> npm run db:apply -- --seed`
+(add `--demo` to also load demo data in a non-production project).
 
-Then put the project URL and anon key in `.env.local` (and the service-role key
-for scheduled jobs).
+Then set in `.env.local`:
+
+- `DATABASE_URL` — Supabase → Project Settings → Database → Connection string
+  (Session pooler). The server connects with it and switches to the `anon` /
+  `authenticated` roles per request, so RLS applies.
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Auth, Storage).
+- `SUPABASE_SERVICE_ROLE_KEY` only for scheduled jobs.
 
 ### Verifying the schema locally (no Supabase needed)
 
@@ -41,8 +70,14 @@ ADMIN_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres npm ru
 
 ## Quality gates
 
-`npm run check` (typecheck + lint + unit tests) and `npm run test:db` must pass
-before every commit. ESLint enforces module boundaries.
+`npm run check` (typecheck + lint + unit tests + integration tests on the
+embedded database) and `npm run test:db` (real PostgreSQL: migrations, seeds,
+demo seed idempotency, demo purge, access-control tests) must pass before every
+commit. ESLint enforces module boundaries.
+
+Tests live next to the code (`*.test.ts[x]`, unit/jsdom) and in
+`tests/integration` (node): `marketplace/` uses the embedded database and
+always runs; `database/` needs `TEST_DATABASE_URL` (set by `npm run test:db`).
 
 ## Branding
 
@@ -52,7 +87,7 @@ Edit `src/config/brand/brand.config.ts`:
 - **Colors** → Tailwind tokens update automatically (`bg-primary-700`, `text-ink`, …).
   Run `npm test`: the brand test fails if a change breaks WCAG AA contrast.
 - **Logo** → colors in `logo`, geometry in `logo.ts` (used by `<LogoMark>` and the favicon route).
-- **Fonts** → change `typography` *and* the imports in `src/app/fonts.ts` (fontsource packages).
+- **Fonts** → change `typography` _and_ the imports in `src/app/fonts.ts` (fontsource packages).
 
 The living style guide is at `/design-system` (development only).
 

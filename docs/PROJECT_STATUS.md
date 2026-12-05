@@ -1,19 +1,19 @@
 # Project status
 
-_Last updated: 2026-12-05 — Stage 1 complete, awaiting approval for Stage 2._
+_Last updated: 2026-12-05 — Stage 2 complete, awaiting approval for Stage 3._
 
 ## Stage plan
 
-| # | Stage | Status |
-|---|---|---|
-| 1 | Architecture & foundation | ✅ Complete |
-| 2 | Marketplace (homepage search, filters, categories, course cards & details, instructor profiles, demo data) | ⏳ Next |
-| 3 | User accounts (auth, parent/instructor accounts, RBAC, profiles, rate limiting) | Pending |
-| 4 | Instructor management (dashboard, course editor, validation, publication rules, limits, trial) | Pending |
-| 5 | Bookings & payments (booking RPC, availability, deposits, provider abstraction, commissions, simulated payments) | Pending |
-| 6 | Administration (dashboard, moderation, pricing/settings, finance, geography, audit log UI) | Pending |
-| 7 | Communication & reviews (messaging, notifications, inquiries, reviews) | Pending |
-| 8 | Testing & deployment (E2E, security review, responsiveness, performance, deployment docs) | Pending |
+| #   | Stage                                                                                                            | Status      |
+| --- | ---------------------------------------------------------------------------------------------------------------- | ----------- |
+| 1   | Architecture & foundation                                                                                        | ✅ Complete |
+| 2   | Marketplace (homepage search, filters, categories, course cards & details, instructor profiles, demo data)       | ✅ Complete |
+| 3   | User accounts (auth, parent/instructor accounts, RBAC, profiles, rate limiting)                                  | ⏳ Next     |
+| 4   | Instructor management (dashboard, course editor, validation, publication rules, limits, trial)                   | Pending     |
+| 5   | Bookings & payments (booking RPC, availability, deposits, provider abstraction, commissions, simulated payments) | Pending     |
+| 6   | Administration (dashboard, moderation, pricing/settings, finance, geography, audit log UI)                       | Pending     |
+| 7   | Communication & reviews (messaging, notifications, inquiries, reviews)                                           | Pending     |
+| 8   | Testing & deployment (E2E, security review, responsiveness, performance, deployment docs)                        | Pending     |
 
 ## Stage 1 — delivered
 
@@ -27,13 +27,24 @@ _Last updated: 2026-12-05 — Stage 1 complete, awaiting approval for Stage 2._
 - [x] RTL Arabic foundation, i18n-ready structure, ₪/date formatting
 - [x] 82 automated tests (65 unit/component, 17 database integration)
 
+## Stage 2 — delivered
+
+- [x] Data access layer (`src/lib/db`): `pg` for PostgreSQL/Supabase, embedded PGlite for zero-config development; every request runs as `anon`/`authenticated` so RLS applies (ADR-10)
+- [x] Marketplace read models: public course/instructor/review views, Arabic search normalization, view counter
+- [x] Homepage: search form, categories with live counts, courses starting soon, cities
+- [x] `/courses`: text search + 10 filters, 5 sort orders, active-filter chips, pagination, mobile filter drawer; URL-driven, works without JavaScript
+- [x] Course cards and course details (facts, weekly schedule, seats, price per session, instructor, reviews, related courses, working contact links)
+- [x] Instructor/center profiles (stats, bio, contact with consent, courses, rating distribution, reviews)
+- [x] Demo data: 12 instructors, 37 courses (28 public), 31 bookings, 10 reviews; illustrated covers; badged; purge/reload commands
+- [x] Arabic plural forms (`Intl.PluralRules`), localized JSONB helper
+- [x] 133 automated tests (96 unit/component, 20 embedded-DB integration, 17 PostgreSQL integration)
+
 ## Not yet implemented (by design — later stages)
 
-- Search, course pages, instructor profiles, demo data (Stage 2)
 - Sign-up / sign-in and dashboards (Stages 3–4, 6)
 - Business RPCs: publish with plan-limit check, auto-unpublish, expiry job, booking transaction (Stages 4–5)
 - Payment provider adapters, settlement & refund workflows (Stage 5)
-- Generated Supabase TypeScript types (Stage 2, when the first repository is written)
+- Booking and "ask the instructor" buttons — intentionally absent until Stages 5 and 7 (no placeholder buttons)
 - E2E tests with Playwright (Stage 8)
 
 ## Open decisions (need product/legal input)

@@ -42,7 +42,14 @@ const config = [
           patterns: [
             featureEntryRule,
             {
-              group: ["@/features/*", "@/repositories/*", "@/services/*", "@/lib/supabase/*"],
+              group: [
+                "@/features/*",
+                "@/repositories/*",
+                "@/services/*",
+                "@/lib/supabase/*",
+                "@/lib/db",
+                "@/lib/db/*",
+              ],
               message: "Generic UI components must stay presentation-only. Pass data in through props.",
             },
           ],
@@ -61,6 +68,8 @@ const config = [
             {
               group: [
                 "@/lib/supabase/*",
+                "@/lib/db",
+                "@/lib/db/*",
                 "@/repositories/*",
                 "@/services/*",
                 "next/*",

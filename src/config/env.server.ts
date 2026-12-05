@@ -12,6 +12,14 @@ const booleanFlag = z
 const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20).optional(),
+  /**
+   * PostgreSQL connection string used by the server's data access layer
+   * (Supabase: Project Settings → Database → Connection string). When unset in
+   * development, an embedded in-memory database is used instead.
+   */
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).optional(),
+  /** Allows the embedded database in production (throwaway previews only). */
+  ALLOW_EMBEDDED_DATABASE: booleanFlag.optional(),
   /** Payment adapter key; only "simulated" exists until a real provider is selected. */
   PAYMENT_PROVIDER: z.enum(["simulated"]).default("simulated"),
   /** Shared secret for scheduled jobs (course expiry, trial reminders). */
@@ -31,6 +39,8 @@ export function getServerEnv(): ServerEnv {
     const parsed = serverEnvSchema.safeParse({
       NODE_ENV: process.env.NODE_ENV,
       SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY || undefined,
+      DATABASE_URL: process.env.DATABASE_URL || undefined,
+      ALLOW_EMBEDDED_DATABASE: process.env.ALLOW_EMBEDDED_DATABASE || undefined,
       PAYMENT_PROVIDER: process.env.PAYMENT_PROVIDER || undefined,
       CRON_SECRET: process.env.CRON_SECRET || undefined,
       ENABLE_DESIGN_SYSTEM_PAGE: process.env.ENABLE_DESIGN_SYSTEM_PAGE || undefined,

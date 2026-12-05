@@ -1,6 +1,6 @@
 {
   "name": "nashat",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "نشاط — منصة دورات وأنشطة الأطفال (Children's activities marketplace)",
   "engines": {
@@ -18,9 +18,13 @@
     "test:watch": "vitest",
     "test:db": "bash scripts/db/verify-local.sh",
     "db:apply": "bash scripts/db/apply.sh",
+    "db:demo": "bash scripts/db/demo.sh seed",
+    "db:demo:purge": "bash scripts/db/demo.sh purge",
+    "demo:covers": "node scripts/demo/generate-cover-art.mjs",
     "check": "npm run typecheck && npm run lint && npm run test"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@fontsource-variable/readex-pro": "^5.3.0",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
     "@supabase/ssr": "^0.12.7",
@@ -29,6 +33,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.88.0",
     "next": "^16.5.0",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
@@ -49,7 +54,6 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.0",
     "jsdom": "^31.0.1",
-    "pg": "^8.23.1",
     "prettier": "^3.10.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.5",

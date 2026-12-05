@@ -7,6 +7,7 @@ export {
   formatDayOfWeek,
   formatTime,
   parseIsoDate,
+  todayIsoDate,
   type DayOfWeek,
 } from "./date-time";
 export { formatAgeRange } from "./age";

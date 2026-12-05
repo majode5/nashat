@@ -3,3 +3,5 @@ node_modules
 coverage
 package-lock.json
 database/**/*.sql
+# Hand-written documentation keeps its own (compact) table layout
+*.md

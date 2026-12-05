@@ -36,81 +36,109 @@ notifications (user) · audit_logs · platform_settings
 
 ## Tables
 
-| Table | Purpose | Key constraints |
-|---|---|---|
-| `users` | App account per auth user: role, status, contact | role/status/is_demo changeable only by admins (trigger) |
-| `parent_profiles` | Parent data | 1:1 with users |
-| `children` | First name + birth date only | owned by parent |
-| `instructor_profiles` | Public instructor/center profile | starts `pending`; approval & rating columns admin/system only |
-| `regions`, `locations` | Geography | slug unique; deactivate instead of delete |
-| `categories` | Activity categories | icon key from allow-list |
-| `courses` | Course listing | `courses_publication_requirements` (complete data for pending/published/full); price > 0; date & age ranges; `reserved_seats <= capacity`; deposit < price |
-| `course_schedules` | Weekly slots (0 = Sunday) | end > start; unique slot |
-| `course_images`, `course_daily_stats` | Gallery; daily views/inquiries | |
-| `subscription_plans`, `subscription_addons` | Prices & limits (admin-editable) | `max_active_courses NULL` = unlimited |
-| `platform_settings` | Key/value business settings | values validated in `src/config/platform-settings.ts` |
-| `instructor_subscriptions` | Trial & subscription lifecycle | one open per instructor; one trial ever; auto-renew needs consent timestamp |
-| `instructor_subscription_addons` | Active add-ons | one active per add-on |
-| `subscription_invoices` | Billing with **price snapshot** | total = plan + add-ons − discount |
-| `bookings` | Registrations | separate `status` / `payment_status`; price/rate/commission snapshot; commission = round(price × bps / 10000); amounts sum to price; one active booking per child per course |
-| `payments` | Transactions (any provider incl. cash) | unique (provider, reference); no card data |
-| `commissions` | One per booking | amount matches rate |
-| `refunds` | Refund requests/processing | policy not hardcoded |
-| `instructor_settlements` | Payouts | net = gross − commission − refunds |
-| `financial_ledger_entries` | **Append-only** money trail; balance = SUM | UPDATE/DELETE blocked |
-| `conversations`, `messages` | Messaging with moderation flags | one thread per (parent, instructor, course) |
-| `reviews` | 1 per parent per course | rating 1–5 |
-| `notifications` | In-app notifications | link must be an in-app path |
-| `audit_logs` | **Append-only** admin/financial actions | no FK on actor (outlives accounts) |
+| Table                                       | Purpose                                          | Key constraints                                                                                                                                                              |
+| ------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`                                     | App account per auth user: role, status, contact | role/status/is_demo changeable only by admins (trigger)                                                                                                                      |
+| `parent_profiles`                           | Parent data                                      | 1:1 with users                                                                                                                                                               |
+| `children`                                  | First name + birth date only                     | owned by parent                                                                                                                                                              |
+| `instructor_profiles`                       | Public instructor/center profile                 | starts `pending`; approval & rating columns admin/system only                                                                                                                |
+| `regions`, `locations`                      | Geography                                        | slug unique; deactivate instead of delete                                                                                                                                    |
+| `categories`                                | Activity categories                              | icon key from allow-list                                                                                                                                                     |
+| `courses`                                   | Course listing                                   | `courses_publication_requirements` (complete data for pending/published/full); price > 0; date & age ranges; `reserved_seats <= capacity`; deposit < price                   |
+| `course_schedules`                          | Weekly slots (0 = Sunday)                        | end > start; unique slot                                                                                                                                                     |
+| `course_images`, `course_daily_stats`       | Gallery; daily views/inquiries                   |                                                                                                                                                                              |
+| `subscription_plans`, `subscription_addons` | Prices & limits (admin-editable)                 | `max_active_courses NULL` = unlimited                                                                                                                                        |
+| `platform_settings`                         | Key/value business settings                      | values validated in `src/config/platform-settings.ts`                                                                                                                        |
+| `instructor_subscriptions`                  | Trial & subscription lifecycle                   | one open per instructor; one trial ever; auto-renew needs consent timestamp                                                                                                  |
+| `instructor_subscription_addons`            | Active add-ons                                   | one active per add-on                                                                                                                                                        |
+| `subscription_invoices`                     | Billing with **price snapshot**                  | total = plan + add-ons − discount                                                                                                                                            |
+| `bookings`                                  | Registrations                                    | separate `status` / `payment_status`; price/rate/commission snapshot; commission = round(price × bps / 10000); amounts sum to price; one active booking per child per course |
+| `payments`                                  | Transactions (any provider incl. cash)           | unique (provider, reference); no card data                                                                                                                                   |
+| `commissions`                               | One per booking                                  | amount matches rate                                                                                                                                                          |
+| `refunds`                                   | Refund requests/processing                       | policy not hardcoded                                                                                                                                                         |
+| `instructor_settlements`                    | Payouts                                          | net = gross − commission − refunds                                                                                                                                           |
+| `financial_ledger_entries`                  | **Append-only** money trail; balance = SUM       | UPDATE/DELETE blocked                                                                                                                                                        |
+| `conversations`, `messages`                 | Messaging with moderation flags                  | one thread per (parent, instructor, course)                                                                                                                                  |
+| `reviews`                                   | 1 per parent per course                          | rating 1–5                                                                                                                                                                   |
+| `notifications`                             | In-app notifications                             | link must be an in-app path                                                                                                                                                  |
+| `audit_logs`                                | **Append-only** admin/financial actions          | no FK on actor (outlives accounts)                                                                                                                                           |
 
 ## Row-level security summary
 
-| Data | anon | parent | instructor | admin |
-|---|---|---|---|---|
-| Active categories/locations/plans, public settings | read | read | read | full |
-| Approved instructor profiles, published/full courses + schedules/images, published reviews | read | read | read (+ own) | full |
-| Own account / profile | — | read/update | read/update | full |
-| Children | — | own (full) | read if booked with them | read |
-| Course drafts | — | — | own (create/edit; delete drafts) | full |
-| Bookings, payments, refunds | — | own (read) | own courses (read) | read |
-| Subscriptions, invoices, commissions, settlements, ledger | — | — | own (read) | read |
-| Conversations / messages | — | participant (read) | participant (read) | read |
-| Notifications | — | own | own | — |
-| Audit log | — | — | — | read |
+| Data                                                                                       | anon | parent             | instructor                       | admin |
+| ------------------------------------------------------------------------------------------ | ---- | ------------------ | -------------------------------- | ----- |
+| Active categories/locations/plans, public settings                                         | read | read               | read                             | full  |
+| Approved instructor profiles, published/full courses + schedules/images, published reviews | read | read               | read (+ own)                     | full  |
+| Own account / profile                                                                      | —    | read/update        | read/update                      | full  |
+| Children                                                                                   | —    | own (full)         | read if booked with them         | read  |
+| Course drafts                                                                              | —    | —                  | own (create/edit; delete drafts) | full  |
+| Bookings, payments, refunds                                                                | —    | own (read)         | own courses (read)               | read  |
+| Subscriptions, invoices, commissions, settlements, ledger                                  | —    | —                  | own (read)                       | read  |
+| Conversations / messages                                                                   | —    | participant (read) | participant (read)               | read  |
+| Notifications                                                                              | —    | own                | own                              | —     |
+| Audit log                                                                                  | —    | —                  | —                                | read  |
 
 Writes not listed go through server services / `SECURITY DEFINER` functions
 added in the stage that owns them (see ARCHITECTURE.md §5).
 
 ## Migrations
 
-| File | Contents |
-|---|---|
-| `…000100_foundation_helpers` | `set_updated_at`, `prevent_mutation`, `is_localized_text` |
-| `…000200_enums` | All enum types |
-| `…000300_catalog` | regions, locations, categories |
-| `…000400_users_and_profiles` | users, parent/instructor profiles, children, role helpers & guards |
-| `…000500_courses` | courses, schedules, images, stats, course guard trigger |
-| `…000600_subscriptions_and_settings` | plans, add-ons, settings, subscriptions, invoices |
-| `…000700_bookings_and_payments` | bookings, payments, commissions, refunds, settlements, ledger |
-| `…000800_messaging_reviews_notifications` | conversations, messages, reviews, notifications |
-| `…000900_audit_logs` | audit log |
-| `…001000_row_level_security` | RLS enablement and policies |
+| File                                      | Contents                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------ |
+| `…000100_foundation_helpers`              | `set_updated_at`, `prevent_mutation`, `is_localized_text`                |
+| `…000200_enums`                           | All enum types                                                           |
+| `…000300_catalog`                         | regions, locations, categories                                           |
+| `…000400_users_and_profiles`              | users, parent/instructor profiles, children, role helpers & guards       |
+| `…000500_courses`                         | courses, schedules, images, stats, course guard trigger                  |
+| `…000600_subscriptions_and_settings`      | plans, add-ons, settings, subscriptions, invoices                        |
+| `…000700_bookings_and_payments`           | bookings, payments, commissions, refunds, settlements, ledger            |
+| `…000800_messaging_reviews_notifications` | conversations, messages, reviews, notifications                          |
+| `…000900_audit_logs`                      | audit log                                                                |
+| `…001000_row_level_security`              | RLS enablement and policies                                              |
+| `20261206000100_marketplace_read_models`  | `today_il()`, `normalize_arabic()`, public views, `record_course_view()` |
 
 Adding a migration: create `database/migrations/<YYYYMMDDHHMMSS>_<name>.sql`,
 never edit an applied one, run `npm run test:db`, document it here.
+
+## Marketplace read models (Stage 2)
+
+Security-barrier views owned by the migration role, granted `select` to `anon`
+and `authenticated`. They are the **only** place the public visibility rules live.
+
+| View                         | Rows                                                                                                                       | Notes                                                                                                                                                      |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `public_course_listings`     | Courses with status `published`/`full`, `end_date >= today_il()`, approved + active instructor, active category & location | Flattened category/location/instructor columns, `seats_left`, `weekly_schedule` (jsonb), `schedule_days` (smallint[]), normalized `search_text`, `is_demo` |
+| `public_instructor_profiles` | Approved, active instructors                                                                                               | Phone/WhatsApp/e-mail/website are `NULL` unless `show_contact_info`                                                                                        |
+| `public_reviews`             | Published reviews of approved instructors                                                                                  | Reviewer shown as first name + last-name initial («نور ع.»)                                                                                                |
+
+Functions: `today_il()` (date in Asia/Jerusalem — expired courses leave search at
+local midnight with no job), `normalize_arabic(text)` (search normalization),
+`record_course_view(uuid)` (SECURITY DEFINER; increments `courses.view_count` and
+`course_daily_stats.views` for publicly listed courses only).
 
 ## Seeds
 
 - `database/seeds/0001_reference_data.sql` — **real** configuration: Triangle region,
   Baqa al-Gharbiyye / Jatt / Zemer, 16 categories, plans (₪10/₪20/₪30), booking add-on
   (₪20), settings (10% commission, 6-month trial). Idempotent; never overwrites admin edits.
-- `database/seeds/demo/` — fictional demonstration data (Stage 2). All demo accounts
-  have `users.is_demo = true`; a purge script removes them (it sets the transaction-local
-  flag `nashat.allow_demo_purge` so append-only tables accept the cascade).
+- `database/seeds/demo/0001_demo_data.sql` — fictional demonstration data: 12 instructors
+  (one pending), 6 parents, 10 children, 37 courses (28 public; the rest draft, pending,
+  suspended, expired, completed or owned by the pending instructor — useful for testing
+  visibility), 31 bookings with commission snapshots, 10 reviews. Dates are relative to
+  the load date. Ids follow `d0000000-0000-4000-8000-…`, e-mails `@demo.nashat.invalid`,
+  `users.is_demo = true`. Idempotent. Covers: `public/demo/covers/` (generated).
+- `database/seeds/demo/purge_demo_data.sql` — removes every demo row (sets the
+  transaction-local flag `nashat.allow_demo_purge` so append-only tables accept the
+  cascade). Real data is never touched. Commands: `npm run db:demo`, `npm run db:demo:purge`.
 
 ## Local verification
 
 `npm run test:db` creates a throwaway database on a local PostgreSQL, loads
 `database/local/supabase-stub.sql` (emulates `auth.users`, `auth.uid()` and the
-API roles), applies all migrations, runs seeds twice and executes
-`tests/integration/database` (constraints, append-only tables, RLS, guard triggers).
+API roles), applies all migrations, runs reference + demo seeds twice (idempotency), checks the
+demo purge on a scratch copy, and executes `tests/integration/database`
+(constraints, append-only tables, RLS, guard triggers).
+
+The same migrations also build the embedded development database (PGlite), and
+`tests/integration/marketplace` runs search/visibility/RLS tests against it on
+every `npm test`.

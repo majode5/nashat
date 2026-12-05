@@ -2,11 +2,11 @@
 
 **Purpose:** Marketplace search & filters (category, city, age, price, dates, weekdays, rating, availability). Read-only queries over public courses.
 
-| | |
-|---|---|
-| Owns tables | — (reads `courses` via RLS) |
-| Depends on | courses, categories, locations |
-| Implemented in stage | 2 |
+|                      |                                             |
+| -------------------- | ------------------------------------------- |
+| Owns tables          | — (reads the `public_course_listings` view) |
+| Depends on           | courses, categories, locations              |
+| Implemented in stage | 2                                           |
 
 ## Boundaries
 
@@ -28,6 +28,7 @@ features/search/
 ├── index.ts       client-safe public API
 └── server.ts      server-only public API (services)
 ```
+
 Folders are created when first needed; empty ones are not committed.
 
 See [docs/ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) for the layering rules.

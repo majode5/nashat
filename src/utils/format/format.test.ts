@@ -1,4 +1,12 @@
-import { formatAgeRange, formatDate, formatDayOfWeek, formatPrice, formatTime, parseIsoDate } from "./index";
+import {
+  formatAgeRange,
+  formatDate,
+  formatDayOfWeek,
+  formatPrice,
+  formatTime,
+  parseIsoDate,
+  todayIsoDate,
+} from "./index";
 
 describe("formatting (Arabic, Western digits)", () => {
   it("formats agorot as shekels with the ₪ sign and no bidi control characters", () => {
@@ -33,5 +41,13 @@ describe("formatting (Arabic, Western digits)", () => {
   it("formats age ranges with the correct Arabic noun form", () => {
     expect(formatAgeRange(6, 10)).toBe("6–10 سنوات");
     expect(formatAgeRange(8, 14)).toBe("8–14 سنة");
+  });
+});
+
+describe("todayIsoDate", () => {
+  it("uses the Israel time zone", () => {
+    // 22:30 UTC on Dec 31 is already Jan 1 in Israel (UTC+2).
+    expect(todayIsoDate(new Date("2026-12-31T22:30:00Z"))).toBe("2027-01-01");
+    expect(todayIsoDate(new Date("2026-12-05T10:00:00Z"))).toBe("2026-12-05");
   });
 });

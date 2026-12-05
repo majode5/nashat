@@ -53,3 +53,14 @@ export function formatTime(value: string): string {
   if (!match) throw new RangeError(`Invalid time: ${value}`);
   return `${match[1]}:${match[2]}`;
 }
+
+/** Today's calendar date in the platform time zone, as "YYYY-MM-DD". */
+export function todayIsoDate(now: Date = new Date()): string {
+  // en-CA formats dates as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: defaultTimeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
