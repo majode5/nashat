@@ -46,8 +46,10 @@ Without `DATABASE_URL` the app uses the **local auth provider** (ADR-12):
   | Account              | E-mail                          | Password    |
   | -------------------- | ------------------------------- | ----------- |
   | Parent (with children and bookings) | `demo-201@demo.nashat.invalid` | `demo-1234` |
-  | Instructor (approved) | `demo-101@demo.nashat.invalid` | `demo-1234` |
-  | Instructor (pending)  | `demo-112@demo.nashat.invalid` | `demo-1234` |
+  | Instructor (approved, Standard trial, booking add-on) | `demo-101@demo.nashat.invalid` | `demo-1234` |
+  | Instructor (Basic plan — at its 1-course limit) | `demo-111@demo.nashat.invalid` | `demo-1234` |
+  | Instructor (trial ends in ~10 days) | `demo-110@demo.nashat.invalid` | `demo-1234` |
+  | Instructor (pending approval — cannot submit courses) | `demo-112@demo.nashat.invalid` | `demo-1234` |
   | Administrator         | `demo-100@demo.nashat.invalid` | `demo-1234` |
 
 - No e-mail confirmation. Password-reset e-mails are **printed in the terminal**
@@ -56,6 +58,20 @@ Without `DATABASE_URL` the app uses the **local auth provider** (ADR-12):
   in-memory database itself.
 - To use the local provider with a local PostgreSQL (`DATABASE_URL` set), add
   `AUTH_PROVIDER=local`.
+
+### Instructor dashboard in development
+
+- Instructors open `/dashboard` (also linked from the user menu).
+- Uploaded course covers are stored under `.data/uploads/` (git-ignored) and
+  served from `/media/…` when the storage provider is `local` (the default
+  without Supabase). Delete the folder to clear them.
+- `run_maintenance()` runs every time the embedded database starts, so ended
+  demo courses are already completed/expired. With PostgreSQL call it by hand
+  (`select public.run_maintenance();`) or hit `/api/cron/maintenance` with
+  `Authorization: Bearer $CRON_SECRET`.
+- Course submissions go to `pending_approval` while the setting
+  `courses.require_admin_approval` is true (approval UI arrives in Stage 6; set
+  it to `false` in `app_settings` to publish directly while testing).
 
 ### Database on Supabase
 

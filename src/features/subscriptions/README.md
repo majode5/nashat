@@ -28,6 +28,16 @@ features/subscriptions/
 ├── index.ts       client-safe public API
 └── server.ts      server-only public API (services)
 ```
+## Stage 4
+
+- Free trial, plan change (refused below current usage), booking add-on and
+  cancel/resume — all through SECURITY DEFINER functions in the database
+  (`start_instructor_trial`, `change_subscription_plan`, `set_booking_addon`,
+  `set_subscription_cancellation`). The plan limit itself is enforced by
+  `assert_course_quota()` inside `submit_course()`.
+- `domain/subscription.ts`: listing access, remaining slots, trial countdown.
+- Paid billing after the trial arrives with the payment provider (Stages 5–6).
+
 Folders are created when first needed; empty ones are not committed.
 
 See [docs/ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) for the layering rules.

@@ -44,6 +44,9 @@ export async function createEmbeddedDriver(options: EmbeddedDatabaseOptions = {}
       throw new Error(`Embedded database bootstrap failed in ${file}: ${(error as Error).message}`);
     }
   }
+  // Same job the production scheduler runs (/api/cron/maintenance): settles
+  // demo courses whose dates have passed and trials that have ended.
+  await db.query("select public.run_maintenance()");
 
   return {
     kind: "embedded",

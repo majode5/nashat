@@ -11,3 +11,4 @@ export {
   type DayOfWeek,
 } from "./date-time";
 export { formatAgeRange } from "./age";
+export { intlLocale } from "./intl";

@@ -1,6 +1,6 @@
 # Project status
 
-_Last updated: 2026-12-05 — Stage 3 complete, awaiting approval for Stage 4._
+_Last updated: 2026-12-05 — Stage 4 complete, awaiting approval for Stage 5._
 
 ## Stage plan
 
@@ -9,8 +9,8 @@ _Last updated: 2026-12-05 — Stage 3 complete, awaiting approval for Stage 4._
 | 1   | Architecture & foundation                                                                                        | ✅ Complete |
 | 2   | Marketplace (homepage search, filters, categories, course cards & details, instructor profiles, demo data)       | ✅ Complete |
 | 3   | User accounts (auth, parent/instructor accounts, RBAC, profiles, rate limiting)                                  | ✅ Complete |
-| 4   | Instructor management (dashboard, course editor, validation, publication rules, limits, trial)                   | ⏳ Next     |
-| 5   | Bookings & payments (booking RPC, availability, deposits, provider abstraction, commissions, simulated payments) | Pending     |
+| 4   | Instructor management (dashboard, course editor, validation, publication rules, limits, trial)                   | ✅ Complete |
+| 5   | Bookings & payments (booking RPC, availability, deposits, provider abstraction, commissions, simulated payments) | ⏳ Next     |
 | 6   | Administration (dashboard, moderation, pricing/settings, finance, geography, audit log UI)                       | Pending     |
 | 7   | Communication & reviews (messaging, notifications, inquiries, reviews)                                           | Pending     |
 | 8   | Testing & deployment (E2E, security review, responsiveness, performance, deployment docs)                        | Pending     |
@@ -50,12 +50,25 @@ _Last updated: 2026-12-05 — Stage 3 complete, awaiting approval for Stage 4._
 - [x] Demo logins (`demo-1234`) incl. a demo administrator
 - [x] 205 automated tests: 142 unit, 46 embedded-DB integration, 17 PostgreSQL integration (+ a Playwright walkthrough of every account flow)
 
+## Stage 4 — delivered
+
+- [x] Instructor dashboard: overview (approval status, trial countdown, plan usage, course/view/registration statistics), course list with status tabs and per-status actions
+- [x] Course editor: create/edit drafts, weekly schedule, automatic session count, ₪ price (never "contact for price"), cover upload, live publication checklist, save & submit
+- [x] Publication rules in the database (ADR-13): `course_publication_issues()`, `submit_course()` (approval setting, approved instructor, running trial/subscription, plan limit with row lock), tightened status guard, automatic full ↔ published, last-slot protection
+- [x] Automatic maintenance (`run_maintenance()`, `/api/cron/maintenance`, also on embedded start): ended courses → completed/expired, incomplete listings → draft, ended trials → past due/canceled
+- [x] Free trial (6 months, admin-configurable), plan change with usage check, booking add-on toggle, cancel/resume; marketplace shows only instructors with a running trial or subscription
+- [x] Image storage abstraction (ADR-14): Supabase Storage (owner-folder policies) or local disk; magic-byte check, re-encoding to WebP, metadata (EXIF/GPS) stripped
+- [x] Duplicate, unpublish, archive and delete courses
+- [x] 245 automated tests: 163 unit, 51 embedded-DB integration, 31 PostgreSQL integration (+ a Playwright walkthrough of every instructor flow)
+
 ## Not yet implemented (by design — later stages)
 
-- Instructor dashboard and course editor (Stage 4); admin dashboard incl. instructor approval (Stage 6)
-- Avatar/cover uploads (Supabase Storage, with the course editor in Stage 4)
+- Admin dashboard incl. instructor approval and course moderation (Stage 6)
+- Paid subscription billing (after the trial) and the payment provider (Stages 5–6); until then an ended trial leaves courses unlisted (`past_due`)
+- Trial-ending reminders (notifications, Stage 7); instructor avatar upload and course galleries (storage is ready)
+- Booking settings per course (online booking, cash, deposit) — with bookings in Stage 5
 - Changing the login e-mail; account deletion requests
-- Business RPCs: publish with plan-limit check, auto-unpublish, expiry job, booking transaction (Stages 4–5)
+- Booking transaction RPC (Stage 5)
 - Payment provider adapters, settlement & refund workflows (Stage 5)
 - Booking and "ask the instructor" buttons — intentionally absent until Stages 5 and 7 (no placeholder buttons)
 - E2E tests with Playwright (Stage 8)
@@ -65,3 +78,4 @@ _Last updated: 2026-12-05 — Stage 3 complete, awaiting approval for Stage 4._
 - Cancellation, refund and settlement policies (intentionally not hardcoded)
 - Real payment provider (credit cards + Bit) and its legal/security requirements
 - Whether course submissions keep requiring admin approval at launch (`courses.require_admin_approval`, default: yes)
+- Whether edits to an already published course need re-approval (currently: no — edits go live; administrators can suspend a course in Stage 6)

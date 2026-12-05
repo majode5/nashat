@@ -28,6 +28,19 @@ features/courses/
 ├── index.ts       client-safe public API
 └── server.ts      server-only public API (services)
 ```
+## Stage 4 — instructor side
+
+- `domain/publication.ts` mirrors `course_publication_issues()` (the database is
+  authoritative; the TypeScript copy drives the editor checklist) and defines
+  which actions each status allows (`courseCapabilities`).
+- `validators/course-editor.ts`: draft-friendly editor schema (only the title is
+  required; everything entered must be valid).
+- `services/course-editor.service.ts`: save (one transaction incl. schedule and
+  optional submission), submit, duplicate, unpublish, archive, delete. Runs as
+  the instructor, so RLS and the guard trigger apply too.
+- `components/course-editor.tsx`, `own-course-list.tsx`,
+  `course-command-button.tsx` power `/dashboard/courses`.
+
 Folders are created when first needed; empty ones are not committed.
 
 See [docs/ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) for the layering rules.

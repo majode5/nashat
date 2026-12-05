@@ -1,6 +1,7 @@
 import type { IsoDate, UUID } from "@/types/common";
 import type { Agorot } from "@/utils/money";
 import type { CourseStatus } from "./domain/course-status";
+import type { PublicationIssue } from "./domain/publication";
 import type { ScheduleSlot } from "./domain/schedule";
 
 export type InstructorKind = "individual" | "center";
@@ -42,4 +43,50 @@ export interface CourseDetails extends CourseListItem {
   venueAddress: string | null;
   bookingEnabled: boolean;
   categoryId: UUID;
+}
+
+/** A course in the instructor's own list (any status, possibly incomplete). */
+export interface OwnCourseSummary {
+  id: UUID;
+  title: string | null;
+  status: CourseStatus;
+  statusReason: string | null;
+  startDate: IsoDate | null;
+  endDate: IsoDate | null;
+  capacity: number | null;
+  reservedSeats: number;
+  viewCount: number;
+  priceAgorot: Agorot | null;
+  coverUrl: string | null;
+  categoryName: string | null;
+  cityName: string | null;
+  /** Missing publication requirements (empty = ready to submit). */
+  issues: PublicationIssue[];
+  updatedAt: string;
+}
+
+/** Everything the course editor needs. */
+export interface OwnCourse {
+  id: UUID;
+  status: CourseStatus;
+  statusReason: string | null;
+  title: string | null;
+  summary: string | null;
+  description: string | null;
+  categorySlug: string | null;
+  citySlug: string | null;
+  venueName: string | null;
+  venueAddress: string | null;
+  minAge: number | null;
+  maxAge: number | null;
+  priceAgorot: Agorot | null;
+  capacity: number | null;
+  reservedSeats: number;
+  startDate: IsoDate | null;
+  endDate: IsoDate | null;
+  sessionsCount: number | null;
+  coverPath: string | null;
+  coverUrl: string | null;
+  schedule: ScheduleSlot[];
+  issues: PublicationIssue[];
 }

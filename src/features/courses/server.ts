@@ -19,3 +19,19 @@ export {
   getPublicCourse,
   getRelatedCourses,
 } from "./services/course-catalog.service";
+export {
+  archiveMyCourse,
+  deleteMyDraft,
+  duplicateMyCourse,
+  getMyCourse,
+  getMyCourses,
+  getMyRecentViews,
+  saveMyCourse,
+  submitMyCourse,
+  unpublishMyCourse,
+  type SaveCourseRequest,
+  type SaveCourseResult,
+  type SaveOutcome,
+} from "./services/course-editor.service";
+export * as instructorCourses from "./repositories/instructor-courses.repository";
+export { mapCourseDbError } from "./services/course-errors";

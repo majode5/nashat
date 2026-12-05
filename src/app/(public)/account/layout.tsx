@@ -23,7 +23,12 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   const items: AccountNavItem[] = [
     { href: "/account", label: t.nav.profile },
     ...(user.role === "parent" ? [{ href: "/account/children", label: t.nav.children }] : []),
-    ...(user.role === "instructor" ? [{ href: "/account/instructor", label: t.nav.instructorProfile }] : []),
+    ...(user.role === "instructor"
+      ? [
+          { href: "/account/instructor", label: t.nav.instructorProfile },
+          { href: "/dashboard", label: getMessages().dashboard.title },
+        ]
+      : []),
     { href: "/account/security", label: t.nav.security },
   ];
 

@@ -36,6 +36,12 @@ const serverEnvSchema = z.object({
   AUTH_PROVIDER: z.enum(["supabase", "local"]).optional(),
   /** Signs local-provider sessions and reset links (min 32 chars). Required for local auth in production. */
   AUTH_SECRET: z.string().min(32).optional(),
+  /**
+   * Where uploaded images are stored. "supabase" uses Supabase Storage;
+   * "local" writes to .data/uploads (development only). Default: follows
+   * the sign-in provider (Supabase Storage needs a Supabase session).
+   */
+  STORAGE_PROVIDER: z.enum(["supabase", "local"]).optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -55,6 +61,7 @@ export function getServerEnv(): ServerEnv {
       SHOW_DEMO_DATA: process.env.SHOW_DEMO_DATA || undefined,
       AUTH_PROVIDER: process.env.AUTH_PROVIDER || undefined,
       AUTH_SECRET: process.env.AUTH_SECRET || undefined,
+      STORAGE_PROVIDER: process.env.STORAGE_PROVIDER || undefined,
     });
     if (!parsed.success) {
       throw new Error(`Invalid server environment variables:\n${z.prettifyError(parsed.error)}`);
@@ -73,6 +80,11 @@ export function isDesignSystemPageEnabled(): boolean {
 export function getAuthProviderKind(): "supabase" | "local" {
   const env = getServerEnv();
   return env.AUTH_PROVIDER ?? (env.DATABASE_URL ? "supabase" : "local");
+}
+
+/** Upload storage of this deployment: STORAGE_PROVIDER, else the sign-in provider's. */
+export function getStorageProviderKind(): "supabase" | "local" {
+  return getServerEnv().STORAGE_PROVIDER ?? getAuthProviderKind();
 }
 
 /** Test helper: clears the memoized value. */

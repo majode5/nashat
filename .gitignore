@@ -18,6 +18,9 @@ test-results/
 .env.*.local
 !.env.example
 
+# local development data (uploaded images)
+.data/
+
 # misc
 .DS_Store
 *.log

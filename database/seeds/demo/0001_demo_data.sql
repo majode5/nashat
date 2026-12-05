@@ -316,6 +316,35 @@ from (
 where c.id = sub.id and c.id in (select pg_temp.demo_id(n) from generate_series(1001, 1037) n);
 
 -- -----------------------------------------------------------------------------
+-- Subscriptions: every approved demo instructor is in the free trial (started a
+-- month ago). 110's trial ends in 10 days (dashboard warning); 111 is on Basic
+-- with its single course listed (demonstrates the plan limit); 107 and 109 are
+-- on Unlimited. 112 is still pending approval, so it has no subscription.
+-- -----------------------------------------------------------------------------
+insert into public.instructor_subscriptions (id, instructor_id, plan_id, status, trial_starts_at, trial_ends_at)
+select pg_temp.demo_id(500 + v.n), pg_temp.demo_id(v.n), p.id, 'trialing',
+       now() - (v.started_days_ago || ' days')::interval,
+       now() - (v.started_days_ago || ' days')::interval + interval '6 months'
+from (values
+  (101, 'standard', 30), (102, 'standard', 30), (103, 'standard', 30), (104, 'standard', 30),
+  (105, 'standard', 30), (106, 'standard', 30), (107, 'unlimited', 30), (108, 'standard', 30),
+  (109, 'unlimited', 30), (110, 'standard', 172), (111, 'basic', 30)
+) as v(n, plan, started_days_ago)
+join public.subscription_plans p on p.code = v.plan
+where not exists (select 1 from public.instructor_subscriptions s where s.instructor_id = pg_temp.demo_id(v.n))
+on conflict (id) do nothing;
+
+-- Booking & payments add-on for instructors whose courses take bookings.
+insert into public.instructor_subscription_addons (subscription_id, addon_id)
+select s.id, a.id
+from public.instructor_subscriptions s
+join public.subscription_addons a on a.code = 'booking_payments'
+where s.id in (select pg_temp.demo_id(500 + n) from unnest(array[101, 102, 103, 105, 106, 107, 108, 110]) n)
+  and not exists (
+    select 1 from public.instructor_subscription_addons x where x.subscription_id = s.id and x.addon_id = a.id
+  );
+
+-- -----------------------------------------------------------------------------
 -- Bookings (snapshot price + 10% commission on the full price)
 -- -----------------------------------------------------------------------------
 insert into public.bookings (

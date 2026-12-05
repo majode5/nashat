@@ -2,6 +2,49 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.4.0] — 2026-12-05 — Stage 4: Instructor management
+
+### Added
+
+- Instructor dashboard `/dashboard`: overview (approval status, trial countdown,
+  plan usage, courses/views/registrations), `/dashboard/courses` with status tabs
+  and per-status actions, `/dashboard/courses/new` and `/dashboard/courses/[id]`
+  (course editor), `/dashboard/subscription`.
+- Course editor: drafts may be incomplete; weekly schedule; suggested session
+  count; ₪ price; cover upload; live publication checklist; save & submit in one
+  transaction. Duplicate, unpublish, archive and delete actions.
+- Migration `20261208000100_instructor_management`: `course_publication_issues()`,
+  `submit_course()`, `duplicate_course()`, `assert_course_quota()` (plan limit with
+  row lock), trial/plan/add-on/cancellation functions, automatic `published ↔ full`,
+  last-slot protection, `run_maintenance()`; listings now require a running
+  trial or subscription.
+- Subscriptions feature (free trial, plan change with usage check, booking add-on,
+  cancel/resume).
+- Storage abstraction `src/lib/storage` (Supabase Storage or local disk), image
+  validation by content and WebP re-encoding with `sharp`; `/media/[...path]` route;
+  `database/supabase/storage-policies.sql`.
+- `/api/cron/maintenance` (Bearer `CRON_SECRET`); maintenance also runs when the
+  embedded database starts. `STORAGE_PROVIDER`, `CRON_SECRET` env vars.
+- Public settings helper `src/lib/settings`.
+- Demo subscriptions for every approved demo instructor (incl. a Basic plan at its
+  limit and a trial ending in ~10 days).
+- Tests: publication domain, editor validator, storage, subscription domain,
+  database pipeline (14) and instructor service flows (245 total).
+
+### Changed
+
+- Course status guard: instructors may only move courses to draft/archived;
+  archived and completed courses are final; `submitted_at` and `status_reason`
+  are protected.
+- `courses.require_admin_approval` is now a public setting (shown to instructors).
+
+### Security
+
+- `course_publication_issues()` refuses other instructors' courses.
+- Uploaded images are checked by magic bytes, size-limited, re-encoded (metadata
+  stripped) and stored in the uploader's own folder; local media paths are
+  whitelisted (no traversal).
+
 ## [0.3.0] — 2026-12-05 — Stage 3: User accounts
 
 ### Added

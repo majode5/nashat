@@ -7,6 +7,8 @@ import { cn } from "@/utils/cn";
 export interface AccountNavItem {
   href: string;
   label: string;
+  /** Also highlight the item on nested pages (e.g. /dashboard/courses/…). */
+  matchNested?: boolean;
 }
 
 /** Account sections: a scrollable tab row on mobile, a sidebar on desktop. */
@@ -16,7 +18,8 @@ export function AccountNav({ items, label }: { items: readonly AccountNavItem[];
     <nav aria-label={label}>
       <ul className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:grid lg:px-0">
         {items.map((item) => {
-          const active = pathname === item.href;
+          const active =
+            pathname === item.href || (item.matchNested === true && pathname.startsWith(`${item.href}/`));
           return (
             <li key={item.href} className="shrink-0">
               <Link

@@ -25,8 +25,21 @@ export {
   type ScheduleSlot,
   type SeatsState,
 } from "./domain/schedule";
-export type { CourseDetails, CourseListItem, InstructorKind } from "./types";
+export {
+  PUBLICATION_ISSUES,
+  PUBLICATION_ISSUE_FIELD,
+  countSessions,
+  courseCapabilities,
+  publicationIssues,
+  type CourseCapabilities,
+  type PublicationCandidate,
+  type PublicationIssue,
+} from "./domain/publication";
+export { MAX_WEEKLY_SLOTS, courseEditorSchema, type CourseEditorInput } from "./validators/course-editor";
+export type { CourseDetails, CourseListItem, InstructorKind, OwnCourse, OwnCourseSummary } from "./types";
 export { CourseStatusBadge } from "./components/course-status-badge";
+export { CourseEditor, type CourseEditorProps } from "./components/course-editor";
+export { OwnCourseList } from "./components/own-course-list";
 export { CourseCard, type CourseCardProps } from "./components/course-card";
 export { CourseCover, type CourseCoverProps } from "./components/course-cover";
 export { CourseFacts } from "./components/course-facts";

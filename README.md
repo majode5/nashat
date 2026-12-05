@@ -4,7 +4,7 @@
 instructors, coaches and activity centers offering children's courses. Launching in
 Baqa al-Gharbiyye, Jatt and Zemer, built to expand to more cities without code changes.
 
-> **Status:** Stage 3 of 8 (user accounts: sign-up/sign-in, parent and instructor accounts, roles) is complete. See
+> **Status:** Stage 4 of 8 (instructor management: dashboard, course editor, publication rules, plan limits, free trial) is complete. See
 > [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
 
 ## Tech stack

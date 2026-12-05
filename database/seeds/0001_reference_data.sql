@@ -65,7 +65,7 @@ insert into public.platform_settings (key, value, description, is_public) values
   ('trial.reminder_days_before_end', '[30, 7, 1]',
    'Days before trial end on which instructors are notified.', false),
   ('courses.require_admin_approval', 'true',
-   'Whether newly submitted courses need administrator approval before publication.', false),
+   'Whether newly submitted courses need administrator approval before publication.', true),
   ('messaging.contact_restrictions_enabled', 'false',
    'Flag external phone numbers/links in messages for booking-enabled instructors.', false),
   ('messaging.response_reminder_hours', '24',

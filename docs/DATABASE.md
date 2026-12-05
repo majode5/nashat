@@ -98,6 +98,7 @@ added in the stage that owns them (see ARCHITECTURE.md §5).
 | `…001000_row_level_security`              | RLS enablement and policies                                              |
 | `20261206000100_marketplace_read_models`  | `today_il()`, `normalize_arabic()`, public views, `record_course_view()` |
 | `20261207000100_accounts_and_rate_limits` | Sign-up provisioning trigger, e-mail sync, slug generator, e-mail guard, rate limiter |
+| `20261208000100_instructor_management`    | Publication requirements, `submit_course`, plan quota, trial/plan functions, seat status, last-slot trigger, listing requires a subscription, `run_maintenance` |
 
 Adding a migration: create `database/migrations/<YYYYMMDDHHMMSS>_<name>.sql`,
 never edit an applied one, run `npm run test:db`, document it here.
@@ -137,6 +138,37 @@ local midnight with no job), `normalize_arabic(text)` (search normalization),
 - **Local auth columns** — the local stub adds `encrypted_password`,
   `email_confirmed_at`, `last_sign_in_at`, `raw_user_meta_data` … to `auth.users`
   (the same names Supabase uses) for the development provider.
+
+## Instructor management (Stage 4)
+
+Business errors are raised with SQLSTATE `P0001` (`P0002` = not found) and a
+stable message code, translated to Arabic by the services.
+
+| Function | Who | Effect |
+| -------- | --- | ------ |
+| `course_publication_issues(course)` | owner, admin, server | Missing requirement codes in fixed order: `title, description, category, location, ages, price, dates, ended, sessions, capacity, cover, schedule` (empty = publishable; inactive category/city count as missing) |
+| `submit_course(course)` | owning instructor | From `draft`/`expired` only. Requires an approved profile, no issues, `instructor_has_listing_access`, and a free slot (`assert_course_quota`, locks the subscription row). → `pending_approval` (or `published` when `courses.require_admin_approval` is false). Errors: `course_incomplete:<codes>`, `instructor_not_approved`, `subscription_required`, `plan_limit_reached:<max>`, `invalid_transition:<status>` |
+| `duplicate_course(course)` | owning instructor | New draft with the same content and weekly schedule (no dates, cover, bookings) |
+| `start_instructor_trial(plan, addon)` | approved instructor | Once ever; `trial.enabled`, `trial.duration_months`; errors `trial_already_used`, `subscription_exists`, `trial_unavailable`, `plan_not_found` |
+| `change_subscription_plan(plan)` | instructor | `plan_below_usage:<listed>` if the new plan allows fewer courses than are listed |
+| `set_booking_addon(on)`, `set_subscription_cancellation(on)` | instructor | Toggle the add-on; cancel/resume at period end |
+| `instructor_has_listing_access(instructor)` | authenticated | Trial running (`trial_ends_at > now()`) or active period |
+| `run_maintenance()` | system only | Ended courses → `completed` (with confirmed/completed bookings) or `expired`; listed/submitted courses with issues → `draft` (`status_reason = requirements_missing`); ended trials → `past_due` (or `canceled` if requested); cancelled paid periods → `canceled`. Returns counts as jsonb |
+
+Triggers and rules:
+
+- `courses_guard_columns` (replaced): instructors may set only `draft` or
+  `archived`; `completed` and `archived` are final for them; `status_reason`,
+  `submitted_at`, `published_at`, seats, counters and ratings are system-managed.
+- `courses_sync_seat_status`: `published` ↔ `full` follows `reserved_seats` vs `capacity`.
+- `course_schedules_require_slot` (deferred constraint trigger): a listed or
+  submitted course left without any weekly slot at commit returns to `draft`.
+- `public_course_listings` additionally requires the instructor's running trial
+  or active subscription.
+- `courses.require_admin_approval` is now a public setting (the editor explains
+  where a submission goes).
+- Supabase only: `database/supabase/storage-policies.sql` creates the public
+  `course-images` and `avatars` buckets and owner-folder upload/delete policies.
 
 ## Seeds
 

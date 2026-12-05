@@ -25,7 +25,7 @@ also reachable with the anon key, which is why every table is protected by RLS.
 - Server actions return `Result<T>`-style objects for expected failures, so forms
   can show field errors without throwing.
 
-## Current surface (Stages 2–3)
+## Current surface (Stages 2–4)
 
 ### Pages (Server Components, read-only, visitor scope `anon`)
 
@@ -54,10 +54,24 @@ Pages marked 🔒 call `requireUser()` themselves; visitors are redirected to
 | `GET /account/instructor`    | 🔒 instructor            | Public profile editor (name, kind, slug, bio, city, contact, consent)       |
 | `GET /account/security`      | 🔒 any role              | Change password (current password required)                                 |
 
+### Instructor dashboard (Stage 4)
+
+All pages are 🔒 instructor-only (`requireUser({ roles: ["instructor"] })`) and `noindex`.
+
+| Path                             | Description                                                                                                    |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `GET /dashboard`                 | Overview: approval status, subscription/trial (days left, plan usage), course and view statistics, recent courses (`?done=` confirmation) |
+| `GET /dashboard/courses`         | All own courses with status, missing requirements and actions. `?tab=all\|active\|pending\|drafts\|ended\|archived`, `?done=unpublish\|archive\|delete` |
+| `GET /dashboard/courses/new`     | Course editor (new draft)                                                                                      |
+| `GET /dashboard/courses/[id]`    | Course editor; 404 unless the course is the caller's. `?saved=created\|duplicated\|submitted\|published`      |
+| `GET /dashboard/subscription`    | Start the free trial, current plan, change plan, booking add-on, cancel/resume                                 |
+
 ### Route handlers
 
 | Route                | Description                                                                                                                                                                                            |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET\|POST /api/cron/maintenance` | Scheduled job (daily). `Authorization: Bearer <CRON_SECRET>` (constant-time compare) → 401 otherwise, 503 if `CRON_SECRET` is unset. Runs `public.run_maintenance()` and returns its counts as JSON (`courses_completed`, `courses_expired`, `courses_reverted_to_draft`, `trials_ended`, `subscriptions_canceled`). |
+| `GET /media/[...path]` | Serves images uploaded to the **local** development storage (`.data/uploads`). Only app-generated paths (`<bucket>/<uuid>/<uuid>.webp`) are accepted; anything else is 404. `Content-Type: image/webp`, immutable cache. |
 | `GET /auth/callback` | Landing URL of e-mail links. `?code=` (Supabase PKCE) or `?token_hash=&type=` (Supabase OTP / local recovery), then redirect to `next` (same-site only). Invalid link → `/login?error=link` or `/forgot-password?error=link`. `Cache-Control: no-store`. |
 
 #### `/courses` query parameters
@@ -102,11 +116,24 @@ logged on the server and shown as a generic message.
 | `updateParentCityAction` (parents)                     | `city`                                                                                        | Parent only; unknown/inactive city clears it                                                                    |
 | `updateInstructorProfileAction` (instructors)          | `kind`, `displayName`, `slug`, `headline`, `bio`, `yearsExperience`, `city`, `publicPhone`, `publicWhatsapp`, `publicEmail`, `websiteUrl` (https), `showContactInfo` | Instructor only; slug unique; status/approval untouched (guard trigger)                                         |
 
+#### Instructor actions (Stage 4)
+
+| Action (feature)                       | Fields                                                                                                                                                         | Rules / effect                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `saveCourseAction` (courses)           | `courseId` (empty = new), `intent` save\|submit, `title`, `summary`, `description`, `category`, `city`, `venueName`, `venueAddress`, `minAge`, `maxAge`, `price` (₪), `capacity`, `startDate`, `endDate`, `sessionsCount`, `schedule` (JSON `[{day,start,end}]`), `cover` (image file) | One transaction: content + weekly schedule (+ submission). Drafts may be incomplete; `submit` requires every publication requirement (field errors otherwise), an approved profile, a running trial/subscription and a free plan slot. A listed course that becomes incomplete returns to draft. Cover: JPG/PNG/WebP ≤ 5 MB, re-encoded to WebP. New course → redirect to its editor. |
+| `courseCommandAction` (courses)        | `courseId`, `command` duplicate\|unpublish\|archive\|delete, `returnTo`                                                                                        | Duplicate → new draft (redirect to its editor). Unpublish: pending/published/full → draft. Archive: draft/completed/expired (final). Delete: drafts without bookings. Redirects to `returnTo?done=<command>` (dashboard paths only).                                                                              |
+| `startTrialAction` (subscriptions)     | `plan`, `bookingAddon`                                                                                                                                         | Approved instructors, once ever, while `trial.enabled`; length `trial.duration_months`                                                                                                                                                                                                                          |
+| `changePlanAction`                     | `plan`                                                                                                                                                         | Refused if the plan allows fewer courses than are currently listed                                                                                                                                                                                                                                              |
+| `bookingAddonAction`                   | `enabled` on\|off                                                                                                                                              | Toggles the booking & payments add-on                                                                                                                                                                                                                                                                           |
+| `cancellationAction`                   | `cancel` on\|off                                                                                                                                               | Cancel at the end of the trial/period, or resume                                                                                                                                                                                                                                                                |
+
+Server Actions accept bodies up to 6 MB (`experimental.serverActions.bodySizeLimit`)
+for image uploads; images are validated again on the server.
+
 ## Planned (documented as each stage lands)
 
 | Stage | Surface                                                                                                                                                 |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 4     | Course actions: create/update draft, submit, publish (RPC), archive; trial/subscription actions                                                         |
-| 5     | Booking actions (create via transactional RPC, confirm, cancel); `POST /api/payments/webhook/[provider]`; `POST /api/cron/*` (secured by `CRON_SECRET`) |
+| 5     | Booking actions (create via transactional RPC, confirm, cancel); `POST /api/payments/webhook/[provider]`; more `/api/cron/*` jobs (trial reminders) |
 | 6     | Admin actions (approvals, moderation, settings, categories/locations)                                                                                   |
 | 7     | Messaging, reviews and notification actions                                                                                                             |

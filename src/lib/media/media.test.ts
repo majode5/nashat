@@ -13,6 +13,11 @@ describe("resolveMediaUrl", () => {
     expect(resolveMediaUrl(null)).toBeNull();
   });
 
+  it("serves locally uploaded images through /media", () => {
+    expect(resolveMediaUrl("local/course-images/a/b.webp")).toBe("/media/course-images/a/b.webp");
+    expect(isUnoptimizedImage("/media/course-images/a/b.webp")).toBe(true);
+  });
+
   it("builds Supabase Storage public URLs", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abc.supabase.co/");
     resetPublicEnvCache();

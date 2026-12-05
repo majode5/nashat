@@ -31,6 +31,8 @@ host's encrypted settings.
 | `NEXT_PUBLIC_SITE_URL`    | **Required.** The public https origin; used in confirmation and password-reset links. |
 | `AUTH_PROVIDER`           | Leave unset (= `supabase` when `DATABASE_URL` is set). `local` is refused in production except on the embedded preview database. |
 | `AUTH_SECRET`             | Not used with Supabase. Required (≥ 32 chars) only for a throwaway preview running the local provider. |
+| `STORAGE_PROVIDER`        | Leave unset (= `supabase` with Supabase Auth). `local` writes to the server's disk — not durable on serverless hosts. |
+| `CRON_SECRET`             | **Required** (≥ 16 chars, random). Without it `/api/cron/maintenance` answers 503 and ended courses/trials are not settled (search still hides ended courses by date). |
 
 The connection role must be allowed to `set role anon` / `set role authenticated`
 (true for Supabase's `postgres` role).
@@ -56,6 +58,26 @@ The connection role must be allowed to `set role anon` / `set role authenticated
    first administrator by promoting an account in SQL:
    `update public.users set role = 'admin' where email = '…';`
 6. The app's own rate limits apply in addition to Supabase's auth rate limits.
+
+## Supabase Storage (course covers)
+
+Run `database/supabase/storage-policies.sql` once per project (SQL editor). It
+creates the public `course-images` and `avatars` buckets (WebP only, 5 MB) and
+policies that let a signed-in user upload/delete only inside their own folder.
+Uploads go through the app (validated and re-encoded on the server) with the
+user's session — the service-role key is not used for uploads.
+
+## Scheduled maintenance
+
+Call `/api/cron/maintenance` once a day (shortly after midnight Israel time)
+with `Authorization: Bearer <CRON_SECRET>`. On Vercel, add to `vercel.json`:
+
+```json
+{ "crons": [{ "path": "/api/cron/maintenance", "schedule": "15 22 * * *" }] }
+```
+
+(Vercel sends the `CRON_SECRET` header automatically; 22:15 UTC ≈ 00:15/01:15 in
+Israel.) Any other scheduler can `POST` the same URL. The job is idempotent.
 
 ## Database releases
 

@@ -15,7 +15,12 @@ Defaults come from `database/seeds/0001_reference_data.sql`.
 - Only **active published** courses (`published`, `full`) count toward the limit —
   never drafts, completed, expired, suspended or archived courses
   (`PLAN_LIMIT_COUNTED_STATUSES` in `features/courses/domain/course-status.ts`).
-- Enforced server-side when publishing (Stage 4), in the service and the database.
+- Enforced in the database when a course is submitted (`assert_course_quota`,
+  which locks the subscription row so two parallel submissions cannot both pass).
+  Courses already listed stay listed; a further submission is refused with
+  «وصلت إلى الحد الأقصى لخطتك».
+- Moving to a smaller plan is refused while more courses are listed than the
+  new plan allows (`plan_below_usage`) — unpublish some first.
 
 ## Booking & payment add-on ⚙️
 
@@ -39,7 +44,19 @@ Defaults come from `database/seeds/0001_reference_data.sql`.
 - `trial.enabled` = true, `trial.duration_months` = 6, `trial.reminder_days_before_end` = [30, 7, 1].
 - Start/end are calculated automatically when the instructor subscribes; one trial
   per instructor ever (unique index).
+- Only an **approved** instructor can start the trial (dashboard → «الاشتراك»).
+  They choose a plan and, optionally, the booking add-on; both can be changed
+  during the trial (`change_subscription_plan`, `set_booking_addon`).
 - During the trial the instructor chooses the plan for afterwards; can change or cancel.
+  Cancelling sets `cancel_at_period_end`; it can be undone until the end date.
+- **Listing requires a running trial or active subscription.** Without one, new
+  submissions are refused (`subscription_required`) and the instructor's
+  courses disappear from the marketplace (the public view checks it) — they are
+  not deleted and come back when the subscription runs again.
+- When the trial ends, the maintenance job sets the subscription to `past_due`
+  (or `canceled` if the instructor cancelled). Paid renewal arrives with the
+  payment provider (Stages 5–6). The dashboard warns 14 days before the end;
+  e-mail reminders (`trial.reminder_days_before_end`) arrive with notifications (Stage 7).
 - Automatic renewal only with **explicit consent** (`auto_renew_consented_at` required).
 - No raw card data is stored — only an opaque provider reference.
 
@@ -52,7 +69,25 @@ enforced in Stage 4), capacity and cover image. "Contact us for pricing" is impo
 price is a positive integer column.
 
 `courses.require_admin_approval` ⚙️ (default true): submitted courses wait in
-`pending_approval` for an administrator.
+`pending_approval` for an administrator; when false they are published at once.
+
+Submitting (`submit_course()`, Stage 4) also requires: the instructor profile is
+**approved**, a running trial/subscription, and room in the plan. The editor
+shows a live checklist of what is missing; drafts can be saved incomplete, but
+every value entered must be valid (price ₪0.01–₪100,000 with up to two
+decimals, ages 0–18, capacity 1–500, end date ≥ start date, up to 14 weekly
+slots without duplicates).
+
+- The number of sessions is suggested from the schedule and dates; the
+  instructor may override it.
+- Edits to a published course go live immediately (no re-approval — open
+  decision). If an edit removes a mandatory field, the course goes back to
+  `draft` in the same save and leaves the marketplace.
+- A course cannot lose its last weekly slot while submitted/listed (database
+  check at commit: the course reverts to `draft`).
+- Cover image: JPEG, PNG or WebP (checked by content, not file name), up to
+  5 MB, at least 200 × 200 px. The server re-encodes it to WebP (max 1600 px),
+  which also strips camera metadata such as GPS location.
 
 ## Course statuses
 
@@ -67,11 +102,30 @@ price is a positive integer column.
 | `suspended`        | Unpublished by an administrator                   | no      | no                 |
 | `archived`         | Hidden by the instructor                          | no      | no                 |
 
-Automatic transitions (Stage 4): courses that stop meeting the publication
-requirements revert to `draft`; courses past their end date leave search
-immediately (queries filter on `end_date`) and are moved to `completed`/`expired`
-by a scheduled job. Instructors cannot self-publish, lift a suspension, or edit
-seats/ratings/view counters (database guard trigger).
+Automatic transitions (Stage 4):
+
+- `published` ↔ `full` follows the seats (`reserved_seats = capacity`).
+- Courses that stop meeting the publication requirements revert to `draft`
+  (`status_reason = requirements_missing`).
+- Courses past their end date leave search immediately (queries filter on
+  `end_date`); the daily maintenance job (`run_maintenance()`) then moves them
+  to `completed` (had confirmed/completed registrations) or `expired`
+  (`status_reason = ended`).
+
+Instructor actions:
+
+| From                                 | Allowed actions                               |
+| ------------------------------------ | --------------------------------------------- |
+| `draft`                              | edit, submit, archive, delete, duplicate      |
+| `pending_approval`, `published`, `full` | edit, unpublish (→ draft), duplicate       |
+| `expired`                            | edit (new dates), resubmit, archive, duplicate |
+| `completed`                          | archive, duplicate (final — run it again as a copy) |
+| `suspended`                          | duplicate only (an administrator lifts it)    |
+| `archived`                           | duplicate only (final)                        |
+
+Instructors cannot self-publish, lift a suspension, reopen archived/completed
+courses, or edit seats/ratings/view counters/submission dates (database guard
+trigger). Duplicating copies content and schedule but not dates or the cover.
 
 ## Marketplace visibility & search (Stage 2)
 

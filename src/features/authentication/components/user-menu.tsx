@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, UserRound } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Avatar, LinkButton } from "@/components/ui";
 import { getMessages } from "@/i18n";
@@ -50,6 +50,17 @@ export function UserMenu({ user }: { user: Pick<CurrentUser, "fullName" | "role"
               {t.auth.myAccount}
             </Link>
           </li>
+          {user.role === "instructor" && (
+            <li>
+              <Link
+                href="/dashboard"
+                className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm hover:bg-neutral-100"
+              >
+                <LayoutDashboard className="size-4" aria-hidden />
+                {t.dashboard.title}
+              </Link>
+            </li>
+          )}
           <li>
             <form action={signOutAction}>
               <button

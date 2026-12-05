@@ -17,6 +17,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Database drivers load native/WASM assets at runtime; keep them out of the bundle.
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
+  experimental: {
+    // Course covers and avatars are uploaded through Server Actions (≤ 5 MB
+    // image, validated again on the server) — the default limit is 1 MB.
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   images: {
     remotePatterns: [
       // Supabase Storage (course images, avatars). The project host is read from env at build time.
