@@ -22,12 +22,21 @@ $$;
 -- -----------------------------------------------------------------------------
 insert into auth.users (id, email)
 select pg_temp.demo_id(n), 'demo-' || n || '@demo.nashat.invalid'
-from unnest(array[101,102,103,104,105,106,107,108,109,110,111,112,201,202,203,204,205,206]) as n
+from unnest(array[100,101,102,103,104,105,106,107,108,109,110,111,112,201,202,203,204,205,206]) as n
 on conflict (id) do nothing;
+
+-- Demo sign-in for the LOCAL development auth provider: every demo account's
+-- password is «demo-1234» (scrypt hash below). Supabase Auth ignores this
+-- format, so demo accounts cannot sign in on a real Supabase project.
+update auth.users
+set encrypted_password = 'scrypt$16384$8$1$SnGEiupaGPfAuwHnjgmbHA$b3oiKOIYc6kMEOEPOc41jJGA7CWHcWALTf9PbwrM06c',
+    email_confirmed_at = coalesce(email_confirmed_at, now())
+where email like 'demo-%@demo.nashat.invalid';
 
 insert into public.users (id, role, full_name, email, is_demo)
 select pg_temp.demo_id(v.n), v.role::public.user_role, v.full_name, 'demo-' || v.n || '@demo.nashat.invalid', true
 from (values
+  (100, 'admin', 'مدير المنصة التجريبي'),
   (101, 'instructor', 'وسيم دراوشة'),
   (102, 'instructor', 'نبيل كيوان'),
   (103, 'instructor', 'سارة عودة'),

@@ -6,6 +6,8 @@
 |---|---|
 | Owns tables | `instructor_profiles` |
 | Depends on | authentication, locations, reviews (rating cache) |
+
+Stage 3 adds the instructor's own profile editor: `getMyInstructorProfile` / `updateMyInstructorProfile` (instructor role only, unique slug, status untouched — guarded by the database) and `InstructorProfileForm`.
 | Implemented in stage | 2–4 |
 
 ## Boundaries

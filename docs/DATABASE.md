@@ -38,7 +38,7 @@ notifications (user) · audit_logs · platform_settings
 
 | Table                                       | Purpose                                          | Key constraints                                                                                                                                                              |
 | ------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`                                     | App account per auth user: role, status, contact | role/status/is_demo changeable only by admins (trigger)                                                                                                                      |
+| `users`                                     | App account per auth user: role, status, contact | role/status/is_demo/email changeable only by admins or the system (trigger); created by `handle_new_auth_user`                                                                |
 | `parent_profiles`                           | Parent data                                      | 1:1 with users                                                                                                                                                               |
 | `children`                                  | First name + birth date only                     | owned by parent                                                                                                                                                              |
 | `instructor_profiles`                       | Public instructor/center profile                 | starts `pending`; approval & rating columns admin/system only                                                                                                                |
@@ -62,6 +62,7 @@ notifications (user) · audit_logs · platform_settings
 | `reviews`                                   | 1 per parent per course                          | rating 1–5                                                                                                                                                                   |
 | `notifications`                             | In-app notifications                             | link must be an in-app path                                                                                                                                                  |
 | `audit_logs`                                | **Append-only** admin/financial actions          | no FK on actor (outlives accounts)                                                                                                                                           |
+| `rate_limit_hits`                           | Fixed-window abuse counters (server-only)        | hashed bucket keys; no access for API roles; old windows pruned opportunistically                                                                                           |
 
 ## Row-level security summary
 
@@ -96,6 +97,7 @@ added in the stage that owns them (see ARCHITECTURE.md §5).
 | `…000900_audit_logs`                      | audit log                                                                |
 | `…001000_row_level_security`              | RLS enablement and policies                                              |
 | `20261206000100_marketplace_read_models`  | `today_il()`, `normalize_arabic()`, public views, `record_course_view()` |
+| `20261207000100_accounts_and_rate_limits` | Sign-up provisioning trigger, e-mail sync, slug generator, e-mail guard, rate limiter |
 
 Adding a migration: create `database/migrations/<YYYYMMDDHHMMSS>_<name>.sql`,
 never edit an applied one, run `npm run test:db`, document it here.
@@ -116,6 +118,26 @@ local midnight with no job), `normalize_arabic(text)` (search normalization),
 `record_course_view(uuid)` (SECURITY DEFINER; increments `courses.view_count` and
 `course_daily_stats.views` for publicly listed courses only).
 
+## Accounts (Stage 3)
+
+- **Provisioning** — `on_auth_user_created` (after insert on `auth.users`) runs
+  `handle_new_auth_user()` (SECURITY DEFINER): from the sign-up metadata
+  (`full_name`, `role`, `phone`, `location_slug`, `instructor_kind`,
+  `display_name`) it creates `users` + `parent_profiles` or `instructor_profiles`
+  (status `pending`, slug `coach-xxxxxxxx`) in the same transaction. The role can
+  only be `parent` or `instructor` — anything else becomes `parent`; admins are
+  never self-service. Rows without `full_name` (seeds, dashboard-created users)
+  are ignored.
+- **E-mail** — `on_auth_user_email_changed` keeps `users.email` equal to the login
+  e-mail. Users can no longer change `users.email` themselves (guard trigger), so
+  nobody can squat on another person's address.
+- **Rate limiting** — `consume_rate_limit(bucket, limit, window_seconds)` records a
+  hit and returns whether the bucket is within its limit. Execute is revoked from
+  `anon`/`authenticated`; the server calls it in the trusted `system` scope.
+- **Local auth columns** — the local stub adds `encrypted_password`,
+  `email_confirmed_at`, `last_sign_in_at`, `raw_user_meta_data` … to `auth.users`
+  (the same names Supabase uses) for the development provider.
+
 ## Seeds
 
 - `database/seeds/0001_reference_data.sql` — **real** configuration: Triangle region,
@@ -127,6 +149,8 @@ local midnight with no job), `normalize_arabic(text)` (search normalization),
   visibility), 31 bookings with commission snapshots, 10 reviews. Dates are relative to
   the load date. Ids follow `d0000000-0000-4000-8000-…`, e-mails `@demo.nashat.invalid`,
   `users.is_demo = true`. Idempotent. Covers: `public/demo/covers/` (generated).
+  Demo logins (local provider only): every demo account has the password
+  `demo-1234`; `demo-100@…` is a demo administrator.
 - `database/seeds/demo/purge_demo_data.sql` — removes every demo row (sets the
   transaction-local flag `nashat.allow_demo_purge` so append-only tables accept the
   cascade). Real data is never touched. Commands: `npm run db:demo`, `npm run db:demo:purge`.

@@ -116,7 +116,14 @@ tables, dependencies and stage.
 
 ## 5. Security model
 
-1. **Authentication** — Supabase Auth; sessions in HTTP-only cookies via `@supabase/ssr`.
+1. **Authentication** — behind an `AuthProvider` interface (ADR-12). Production:
+   Supabase Auth, sessions in HTTP-only cookies via `@supabase/ssr`, identity
+   from the verified JWT (`getClaims()`), cookies refreshed by `src/proxy.ts`.
+   Development: the local provider (scrypt hashes in `auth.users`, HMAC-signed
+   httpOnly cookie). Identity is resolved once per request by the DAL
+   (`getCurrentUser`, `requireUser` in `features/authentication`), which every
+   page, Server Action and service calls itself — layouts and the proxy are
+   never the only gate. Suspended/deleted accounts resolve to "signed out".
 2. **Authorization in depth** — every protected use case checks the role in its
    service _and_ the database enforces it again with RLS policies and guard
    triggers. The UI hiding a button is never the only protection.
@@ -137,7 +144,12 @@ tables, dependencies and stage.
    append-only ledger and audit log.
 8. **Privacy** — children: first name + birth date only; no raw card data ever.
 9. **Headers** — `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
-   Rate limiting is added with authentication (Stage 3).
+10. **Rate limiting** — `src/lib/rate-limit`: fixed-window counters in
+    `rate_limit_hits` (keys hashed, never raw e-mails/IPs), on sign-in (per IP and
+    per e-mail), sign-up (per IP), password reset (per IP and e-mail) and
+    password change (per user). See BUSINESS_RULES.md#accounts.
+11. **Open redirects** — `?next=` is accepted only as a same-site path
+    (`safeRedirectPath`).
 
 ## 6. Internationalisation
 
@@ -172,3 +184,4 @@ WCAG AA contrast for the palette.
 | ADR-9  | Migrations in `database/` (not `supabase/`)                        | Requested layout; Supabase CLI usage documented in DEVELOPMENT.md.                                                                                                                                                                                                                                                                                                                                                                                      |
 | ADR-10 | Server data access with SQL (`pg`) + embedded PGlite for local dev | Typed, parameterized SQL over views keeps complex search fast and testable. Running each request as `anon`/`authenticated` keeps RLS in force. Without `DATABASE_URL`, an in-memory PGlite database is built from the real migrations + seeds, so `npm run dev` works with zero setup and integration tests always run. Supabase stays the platform (hosting, Auth, Storage). Production refuses the embedded DB unless `ALLOW_EMBEDDED_DATABASE=true`. |
 | ADR-11 | Search state in the URL (GET forms)                                | Shareable/bookmarkable results, back button works, filters work without JavaScript.                                                                                                                                                                                                                                                                                                                                                                     |
+| ADR-12 | Auth provider abstraction: Supabase (production) + local (development) | Services depend on `AuthProvider` only. Supabase Auth runs production (e-mails, confirmation, hosted security). The local provider makes `npm run dev` and the test suite work with zero setup on the embedded DB: scrypt hashes in `auth.users`, HMAC-signed session cookie, reset links printed to the terminal. Accounts are provisioned by one DB trigger for both, so sign-up behaves identically. The local provider is refused in production unless the embedded DB is explicitly allowed (throwaway previews, `AUTH_SECRET` required). |

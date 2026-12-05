@@ -20,3 +20,23 @@ export interface InstructorProfile {
   contactOptions: ContactOption[];
   isDemo: boolean;
 }
+
+export type InstructorStatus = "pending" | "approved" | "rejected" | "suspended";
+
+/** The instructor's own, editable view of their profile (any status). */
+export interface OwnInstructorProfile {
+  slug: string;
+  kind: InstructorKind;
+  displayName: string;
+  headline: string | null;
+  bio: string | null;
+  yearsExperience: number | null;
+  citySlug: string | null;
+  publicPhone: string | null;
+  publicWhatsapp: string | null;
+  publicEmail: string | null;
+  websiteUrl: string | null;
+  showContactInfo: boolean;
+  status: InstructorStatus;
+  statusReason: string | null;
+}

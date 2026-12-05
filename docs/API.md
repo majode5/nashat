@@ -25,7 +25,7 @@ also reachable with the anon key, which is why every table is protected by RLS.
 - Server actions return `Result<T>`-style objects for expected failures, so forms
   can show field errors without throwing.
 
-## Current surface (Stage 2)
+## Current surface (Stages 2–3)
 
 ### Pages (Server Components, read-only, visitor scope `anon`)
 
@@ -36,6 +36,29 @@ also reachable with the anon key, which is why every table is protected by RLS.
 | `GET /courses/[courseId]`  | Course details; 404 for invalid ids or courses that aren't publicly listed |
 | `GET /instructors/[slug]`  | Instructor/center profile, open courses, reviews; 404 unless approved      |
 | `GET /brand/logo-mark.svg` | Logo mark generated from the brand config (favicon)                        |
+
+### Account pages (Stage 3)
+
+Pages marked 🔒 call `requireUser()` themselves; visitors are redirected to
+`/login?next=<path>`, other roles to `/account`. All are `noindex`.
+
+| Path                         | Access                  | Description                                                                 |
+| ---------------------------- | ----------------------- | --------------------------------------------------------------------------- |
+| `GET /login`                 | visitors                | Sign-in (`?next=` same-site path, `?signedOut=1`, `?error=link`); demo logins listed in development |
+| `GET /register`              | visitors                | Sign-up as parent or instructor/center (`?role=instructor` preselects)      |
+| `GET /register/check-email`  | anyone                  | Shown when the provider requires e-mail confirmation (Supabase)             |
+| `GET /forgot-password`       | anyone                  | Request a reset link                                                        |
+| `GET /reset-password`        | recovery session        | New password; only within 30 min of opening a reset link                    |
+| `GET /account`               | 🔒 any role              | Profile (name, phone), parent's town, instructor approval status            |
+| `GET /account/children`      | 🔒 parent                | List/add/edit/delete children                                               |
+| `GET /account/instructor`    | 🔒 instructor            | Public profile editor (name, kind, slug, bio, city, contact, consent)       |
+| `GET /account/security`      | 🔒 any role              | Change password (current password required)                                 |
+
+### Route handlers
+
+| Route                | Description                                                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /auth/callback` | Landing URL of e-mail links. `?code=` (Supabase PKCE) or `?token_hash=&type=` (Supabase OTP / local recovery), then redirect to `next` (same-site only). Invalid link → `/login?error=link` or `/forgot-password?error=link`. `Cache-Control: no-store`. |
 
 #### `/courses` query parameters
 
@@ -60,11 +83,29 @@ Invalid values are ignored (never an error), so any link renders.
 | ----------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `recordCourseView` (`features/courses/actions`) | course UUID | Calls `public.record_course_view()` once per page render in the browser; ignores invalid ids and non-public courses; never throws to the UI |
 
+Form actions (Stage 3) have the `useActionState` signature
+`(previousState: FormState, formData: FormData) => Promise<FormState>` (`src/lib/forms`).
+`FormState` carries a user-facing Arabic `message`, per-field `fieldErrors` and the
+submitted non-secret `values`; passwords are never echoed. Unexpected errors are
+logged on the server and shown as a generic message.
+
+| Action (feature)                                       | Fields                                                                                        | Rules / effect                                                                                                  |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `signUpAction` (authentication)                        | `role` parent\|instructor, `fullName`, `email`, `phone` (required for instructors), `city`, `instructorKind`, `displayName`, `password`, `passwordConfirm` | Rate limited per IP; duplicate e-mail → field error; signed in → `/account?welcome=1`, else `/register/check-email` |
+| `signInAction`                                         | `email`, `password`, `next`                                                                   | Rate limited per IP + e-mail; suspended accounts refused; redirect to safe `next` (default `/account`)          |
+| `signOutAction`                                        | —                                                                                             | Ends the session → `/login?signedOut=1`                                                                         |
+| `requestPasswordResetAction`                           | `email`                                                                                       | Rate limited; same answer whether or not the e-mail exists                                                     |
+| `resetPasswordAction`                                  | `password`, `passwordConfirm`                                                                 | Requires a recovery session (≤ 30 min) → `/account?passwordReset=1`                                             |
+| `changePasswordAction`                                 | `currentPassword`, `password`, `passwordConfirm`                                              | Signed in; current password re-checked; rate limited per user                                                  |
+| `updateProfileAction`                                  | `fullName`, `phone`                                                                           | Own row only (RLS); e-mail is not editable                                                                     |
+| `addChildAction`, `updateChildAction`, `deleteChildAction` (parents) | `firstName`, `birthDate`, `childId`                                              | Parent only; max 12 children; children with bookings can't be deleted                                          |
+| `updateParentCityAction` (parents)                     | `city`                                                                                        | Parent only; unknown/inactive city clears it                                                                    |
+| `updateInstructorProfileAction` (instructors)          | `kind`, `displayName`, `slug`, `headline`, `bio`, `yearsExperience`, `city`, `publicPhone`, `publicWhatsapp`, `publicEmail`, `websiteUrl` (https), `showContactInfo` | Instructor only; slug unique; status/approval untouched (guard trigger)                                         |
+
 ## Planned (documented as each stage lands)
 
 | Stage | Surface                                                                                                                                                 |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 3     | Auth actions: sign up (parent/instructor), sign in/out, profile update                                                                                  |
 | 4     | Course actions: create/update draft, submit, publish (RPC), archive; trial/subscription actions                                                         |
 | 5     | Booking actions (create via transactional RPC, confirm, cancel); `POST /api/payments/webhook/[provider]`; `POST /api/cron/*` (secured by `CRON_SECRET`) |
 | 6     | Admin actions (approvals, moderation, settings, categories/locations)                                                                                   |

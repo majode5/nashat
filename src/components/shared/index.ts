@@ -4,4 +4,5 @@
  * vocabulary (prices in agorot, brand identity).
  */
 export { Logo, LogoMark } from "./logo";
+export { FormAlert } from "./form-alert";
 export { PriceTag, type PriceTagProps } from "./price-tag";

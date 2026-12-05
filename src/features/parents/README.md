@@ -6,6 +6,8 @@
 |---|---|
 | Owns tables | `parent_profiles`, `children` |
 | Depends on | authentication, locations |
+
+Stage 3: `getMyChildren`, `addChild`, `updateChild`, `removeChild` (max 12; children with bookings are kept), `getMyParentSettings` / `updateMyCity`, plus the `ChildrenManager` and `ParentCityForm` components. Every service calls `requireUser({ roles: ["parent"] })` and queries as the parent (RLS).
 | Implemented in stage | 3 |
 
 ## Boundaries

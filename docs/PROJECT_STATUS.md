@@ -1,6 +1,6 @@
 # Project status
 
-_Last updated: 2026-12-05 — Stage 2 complete, awaiting approval for Stage 3._
+_Last updated: 2026-12-05 — Stage 3 complete, awaiting approval for Stage 4._
 
 ## Stage plan
 
@@ -8,8 +8,8 @@ _Last updated: 2026-12-05 — Stage 2 complete, awaiting approval for Stage 3._
 | --- | ---------------------------------------------------------------------------------------------------------------- | ----------- |
 | 1   | Architecture & foundation                                                                                        | ✅ Complete |
 | 2   | Marketplace (homepage search, filters, categories, course cards & details, instructor profiles, demo data)       | ✅ Complete |
-| 3   | User accounts (auth, parent/instructor accounts, RBAC, profiles, rate limiting)                                  | ⏳ Next     |
-| 4   | Instructor management (dashboard, course editor, validation, publication rules, limits, trial)                   | Pending     |
+| 3   | User accounts (auth, parent/instructor accounts, RBAC, profiles, rate limiting)                                  | ✅ Complete |
+| 4   | Instructor management (dashboard, course editor, validation, publication rules, limits, trial)                   | ⏳ Next     |
 | 5   | Bookings & payments (booking RPC, availability, deposits, provider abstraction, commissions, simulated payments) | Pending     |
 | 6   | Administration (dashboard, moderation, pricing/settings, finance, geography, audit log UI)                       | Pending     |
 | 7   | Communication & reviews (messaging, notifications, inquiries, reviews)                                           | Pending     |
@@ -39,9 +39,22 @@ _Last updated: 2026-12-05 — Stage 2 complete, awaiting approval for Stage 3._
 - [x] Arabic plural forms (`Intl.PluralRules`), localized JSONB helper
 - [x] 133 automated tests (96 unit/component, 20 embedded-DB integration, 17 PostgreSQL integration)
 
+## Stage 3 — delivered
+
+- [x] Auth provider abstraction (ADR-12): Supabase Auth for production, local provider (scrypt + signed cookie) for zero-config development and tests
+- [x] Sign-up as parent or instructor/center, sign-in, sign-out, e-mail confirmation support, forgot/reset password (single-use links), change password
+- [x] Accounts provisioned by a database trigger; admin role never self-service; login e-mail locked against squatting
+- [x] Server-side RBAC: `getCurrentUser` / `requireUser` in every page, action and service, plus RLS and guard triggers
+- [x] Account area: profile, parent's town, children (add/edit/delete, data minimisation), instructor profile editor with approval status, password change; header user menu
+- [x] Rate limiting (sign-in, sign-up, reset, password change), open-redirect protection
+- [x] Demo logins (`demo-1234`) incl. a demo administrator
+- [x] 205 automated tests: 142 unit, 46 embedded-DB integration, 17 PostgreSQL integration (+ a Playwright walkthrough of every account flow)
+
 ## Not yet implemented (by design — later stages)
 
-- Sign-up / sign-in and dashboards (Stages 3–4, 6)
+- Instructor dashboard and course editor (Stage 4); admin dashboard incl. instructor approval (Stage 6)
+- Avatar/cover uploads (Supabase Storage, with the course editor in Stage 4)
+- Changing the login e-mail; account deletion requests
 - Business RPCs: publish with plan-limit check, auto-unpublish, expiry job, booking transaction (Stages 4–5)
 - Payment provider adapters, settlement & refund workflows (Stage 5)
 - Booking and "ask the instructor" buttons — intentionally absent until Stages 5 and 7 (no placeholder buttons)

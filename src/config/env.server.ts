@@ -28,6 +28,14 @@ const serverEnvSchema = z.object({
   ENABLE_DESIGN_SYSTEM_PAGE: booleanFlag.optional(),
   /** Whether fictional demonstration data is shown in listings. */
   SHOW_DEMO_DATA: booleanFlag.optional(),
+  /**
+   * Sign-in provider. "supabase" (production) uses Supabase Auth; "local"
+   * (development only) keeps credentials in the app database. Default: local
+   * without DATABASE_URL, supabase with it.
+   */
+  AUTH_PROVIDER: z.enum(["supabase", "local"]).optional(),
+  /** Signs local-provider sessions and reset links (min 32 chars). Required for local auth in production. */
+  AUTH_SECRET: z.string().min(32).optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -45,6 +53,8 @@ export function getServerEnv(): ServerEnv {
       CRON_SECRET: process.env.CRON_SECRET || undefined,
       ENABLE_DESIGN_SYSTEM_PAGE: process.env.ENABLE_DESIGN_SYSTEM_PAGE || undefined,
       SHOW_DEMO_DATA: process.env.SHOW_DEMO_DATA || undefined,
+      AUTH_PROVIDER: process.env.AUTH_PROVIDER || undefined,
+      AUTH_SECRET: process.env.AUTH_SECRET || undefined,
     });
     if (!parsed.success) {
       throw new Error(`Invalid server environment variables:\n${z.prettifyError(parsed.error)}`);
@@ -57,6 +67,12 @@ export function getServerEnv(): ServerEnv {
 export function isDesignSystemPageEnabled(): boolean {
   const env = getServerEnv();
   return env.ENABLE_DESIGN_SYSTEM_PAGE ?? env.NODE_ENV !== "production";
+}
+
+/** Sign-in provider of this deployment: AUTH_PROVIDER, else inferred from DATABASE_URL. */
+export function getAuthProviderKind(): "supabase" | "local" {
+  const env = getServerEnv();
+  return env.AUTH_PROVIDER ?? (env.DATABASE_URL ? "supabase" : "local");
 }
 
 /** Test helper: clears the memoized value. */

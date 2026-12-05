@@ -90,6 +90,35 @@ seats/ratings/view counters (database guard trigger).
 - Reviewer names are shortened to first name + initial of the last name.
 - Demo content is badged «بيانات تجريبية» and hidden in production by default.
 
+## Accounts (Stage 3)
+
+- **Roles:** parent, instructor (individual or center), admin. Visitors choose
+  parent or instructor at sign-up; administrator accounts are never self-service.
+- **Sign-up data (minimal):** full name, e-mail, password; town (optional); phone
+  (optional for parents, required for instructors so the platform can reach them
+  during approval). Instructors also choose individual/center and a display name.
+- **Instructor approval:** new instructor profiles start as «قيد المراجعة» (pending)
+  and are invisible to parents until an administrator approves them (Stage 6).
+  Instructors can edit their profile at any time; they can never change their own
+  status.
+- **Children:** first name + birth date only (after 2000-01-01, not in the future),
+  at most 12 per parent. A child referenced by a booking can't be deleted (booking
+  history must survive).
+- **Passwords:** 8–72 characters with letters and digits. Changing it requires the
+  current password; a reset link is valid for 1 hour, works once, and the
+  "new password" form is available for 30 minutes after opening it.
+- **E-mail:** the login e-mail is the account's contact e-mail and isn't editable
+  from the profile (a provider-verified change flow can be added later).
+- **Suspended accounts** can't sign in and are treated as signed out everywhere.
+- **Rate limits** (per fixed window):
+
+  | Action           | Limit                                   |
+  | ---------------- | --------------------------------------- |
+  | Sign-in          | 30 / 10 min per IP, 10 / 10 min per e-mail |
+  | Sign-up          | 10 / hour per IP                        |
+  | Password reset   | 10 / hour per IP, 3 / hour per e-mail   |
+  | Password change  | 5 / 15 min per user                     |
+
 ## Bookings
 
 - Booking status (`pending → confirmed / rejected / canceled → completed`) is separate from

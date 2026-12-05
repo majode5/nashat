@@ -27,9 +27,35 @@ host's encrypted settings.
 | `DATABASE_URL`            | **Required.** Supabase connection string (Session pooler, port 5432; on serverless hosts the Transaction pooler, port 6543, also works). Without it the app returns errors instead of silently using a throwaway database. |
 | `SHOW_DEMO_DATA`          | Leave unset (= hidden) or `false`. Never load demo seeds into production.                                                                                                                                                  |
 | `ALLOW_EMBEDDED_DATABASE` | Only for disposable previews: runs the in-memory demo database in a production build.                                                                                                                                      |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Required** for sign-in (Supabase Auth). Public values. |
+| `NEXT_PUBLIC_SITE_URL`    | **Required.** The public https origin; used in confirmation and password-reset links. |
+| `AUTH_PROVIDER`           | Leave unset (= `supabase` when `DATABASE_URL` is set). `local` is refused in production except on the embedded preview database. |
+| `AUTH_SECRET`             | Not used with Supabase. Required (≥ 32 chars) only for a throwaway preview running the local provider. |
 
 The connection role must be allowed to `set role anon` / `set role authenticated`
 (true for Supabase's `postgres` role).
+
+## Supabase Auth
+
+1. **Authentication → Providers → Email:** enabled; "Confirm email" on
+   (recommended). Minimum password length 8 (the app enforces 8–72 with letters
+   and digits).
+2. **Authentication → URL Configuration:** Site URL = `NEXT_PUBLIC_SITE_URL`;
+   add `https://<domain>/auth/callback` to the redirect allow-list (and preview
+   domains if used).
+3. **E-mail templates** (Arabic texts recommended). The default
+   `{{ .ConfirmationURL }}` links work. To avoid the extra hop, use
+   `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup&next=/account`
+   (confirm signup) and
+   `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password`
+   (reset password).
+4. **SMTP:** configure a real SMTP provider before launch (Supabase's built-in
+   sender is heavily rate limited).
+5. Accounts are created by the `on_auth_user_created` trigger (migration
+   `20261207000100`), so apply migrations before enabling sign-up. Create the
+   first administrator by promoting an account in SQL:
+   `update public.users set role = 'admin' where email = '…';`
+6. The app's own rate limits apply in addition to Supabase's auth rate limits.
 
 ## Database releases
 
@@ -48,6 +74,6 @@ never needs to "recompute" history.
 ## Pre-launch checklist (Stage 8)
 
 - Security review (RLS audit, dependency audit, headers/CSP)
-- Rate limiting on auth and messaging
+- Rate limiting on messaging (auth is rate limited since Stage 3)
 - Real payment provider certified (PCI handled by the provider), legal terms & privacy policy
 - Monitoring and error reporting

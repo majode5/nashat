@@ -1,5 +1,5 @@
 # `src/lib`
 
-Configured **infrastructure adapters**: `db/` (server data access: PostgreSQL via `pg` or embedded PGlite; `withScope` runs each request as `anon`/`authenticated` so RLS applies — see ADR-10), `media/` (stored media path → public URL), `supabase/` clients (server = user session + RLS, browser, admin = service role for system jobs only) and `errors/` (the `AppError` model).
+Configured **infrastructure adapters**: `db/` (server data access: PostgreSQL via `pg` or embedded PGlite; `withScope` runs each request as `anon`/`authenticated` so RLS applies — see ADR-10), `media/` (stored media path → public URL), `supabase/` clients (server = user session + RLS, browser, admin = service role for system jobs only, `proxy.ts` = session refresh) `errors/` (the `AppError` model), `rate-limit/` (hashed fixed-window counters for auth endpoints) and `forms/` (`FormState` contract between Server Actions and `useActionState` forms).
 
 See [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).

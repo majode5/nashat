@@ -4,7 +4,7 @@
 instructors, coaches and activity centers offering children's courses. Launching in
 Baqa al-Gharbiyye, Jatt and Zemer, built to expand to more cities without code changes.
 
-> **Status:** Stage 2 of 8 (public marketplace: search, courses, instructors) is complete. See
+> **Status:** Stage 3 of 8 (user accounts: sign-up/sign-in, parent and instructor accounts, roles) is complete. See
 > [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
 
 ## Tech stack
@@ -28,7 +28,9 @@ npm run dev                     # http://localhost:3000
 
 No configuration is needed for development: without `DATABASE_URL` the app
 starts an in-memory PostgreSQL (PGlite) built from the real migrations, with
-clearly marked **demo data** (fictional instructors, 28 courses, reviews).
+clearly marked **demo data** (fictional instructors, 28 courses, reviews), and
+sign-in works locally too — demo accounts use the password `demo-1234`
+(listed on `/login`).
 Connecting a real Supabase database is described in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Common commands

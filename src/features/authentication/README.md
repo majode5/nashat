@@ -4,9 +4,23 @@
 
 | | |
 |---|---|
-| Owns tables | `users` (account row creation on sign-up) |
+| Owns tables | `users` (created by the `handle_new_auth_user` trigger; name/phone editable), `rate_limit_hits` (via `src/lib/rate-limit`) |
 | Depends on | — |
 | Implemented in stage | 3 |
+
+## How it works
+
+- **Providers** (`providers/`, ADR-12): `AuthProvider` interface with a Supabase
+  adapter (production) and a local adapter (development: scrypt + HMAC-signed
+  cookie, e-mails printed to the console). `getAuthProvider()` picks one from
+  `AUTH_PROVIDER` / `DATABASE_URL`.
+- **DAL** (`services/session.service.ts`): `getSession`, `getCurrentUser`
+  (memoized per request; suspended/deleted → `null`) and `requireUser({ roles, next })`.
+  Every page, Server Action and other feature's service calls these itself.
+- **Use cases** (`services/auth.service.ts`): sign up/in/out, password reset and
+  change — each rate limited first.
+- **Domain:** password policy, safe `next` redirects, recovery window, roles, demo logins.
+- **UI:** login/register/password forms, profile form and the header `UserMenu`.
 
 ## Boundaries
 

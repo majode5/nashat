@@ -6,3 +6,4 @@ export {
   findInstructorContactOptions,
   findPublicInstructorBySlug,
 } from "./repositories/instructor-profiles.repository";
+export { getMyInstructorProfile, updateMyInstructorProfile } from "./services/own-profile.service";

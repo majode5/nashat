@@ -37,6 +37,26 @@ and the UI shows a «بيانات تجريبية» badge on demo content.
 Visibility: `SHOW_DEMO_DATA=true|false`. Default: shown in development and on
 the embedded database, hidden in production. **Never load demo data into production.**
 
+### Accounts in development
+
+Without `DATABASE_URL` the app uses the **local auth provider** (ADR-12):
+
+- Register at `/register`, or sign in with a demo account (listed on `/login`):
+
+  | Account              | E-mail                          | Password    |
+  | -------------------- | ------------------------------- | ----------- |
+  | Parent (with children and bookings) | `demo-201@demo.nashat.invalid` | `demo-1234` |
+  | Instructor (approved) | `demo-101@demo.nashat.invalid` | `demo-1234` |
+  | Instructor (pending)  | `demo-112@demo.nashat.invalid` | `demo-1234` |
+  | Administrator         | `demo-100@demo.nashat.invalid` | `demo-1234` |
+
+- No e-mail confirmation. Password-reset e-mails are **printed in the terminal**
+  running `npm run dev` (`[local-auth] ✉ …`); open the link to continue.
+- Sessions end when the server restarts (unless `AUTH_SECRET` is set), like the
+  in-memory database itself.
+- To use the local provider with a local PostgreSQL (`DATABASE_URL` set), add
+  `AUTH_PROVIDER=local`.
+
 ### Database on Supabase
 
 The migrations live in `database/migrations` and follow Supabase CLI naming.
@@ -60,6 +80,8 @@ Then set in `.env.local`:
   (Session pooler). The server connects with it and switches to the `anon` /
   `authenticated` roles per request, so RLS applies.
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Auth, Storage).
+  With `DATABASE_URL` set, sign-in uses Supabase Auth (`AUTH_PROVIDER` defaults
+  to `supabase`); configure it as in DEPLOYMENT.md#supabase-auth.
 - `SUPABASE_SERVICE_ROLE_KEY` only for scheduled jobs.
 
 ### Verifying the schema locally (no Supabase needed)

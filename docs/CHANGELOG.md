@@ -2,6 +2,34 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.3.0] — 2026-12-05 — Stage 3: User accounts
+
+### Added
+
+- Authentication feature with an `AuthProvider` abstraction: Supabase Auth adapter
+  (production; `getClaims()`, PKCE/OTP callback) and a local development adapter
+  (scrypt password hashes in `auth.users`, HMAC-signed httpOnly session cookie,
+  reset links printed to the terminal). `AUTH_PROVIDER`, `AUTH_SECRET` env vars.
+- Pages: `/login`, `/register` (parent / instructor or center), `/register/check-email`,
+  `/forgot-password`, `/reset-password`; route `/auth/callback`; `src/proxy.ts`
+  (Supabase session refresh).
+- Account area: `/account` (profile, town, instructor status), `/account/children`,
+  `/account/instructor` (public profile editor), `/account/security`; header user menu;
+  sign-up buttons on the homepage audience cards.
+- DAL: `getCurrentUser`, `requireUser` (roles, safe `next` redirects).
+- Parents feature (children CRUD, home town) and instructor self-service profile.
+- Migration `20261207000100_accounts_and_rate_limits`: provisioning trigger, e-mail
+  sync, instructor slug generator, `rate_limit_hits` + `consume_rate_limit()`.
+- `src/lib/rate-limit`, `src/lib/forms` (`FormState` for `useActionState`).
+- Demo administrator and demo passwords (`demo-1234`) in the demo seed.
+- Tests: auth domain, crypto, validators, provisioning/RLS, local-provider and
+  account-service flows (205 total).
+
+### Security
+
+- Users can no longer change `users.email` directly (prevented address squatting).
+- Rate limits on sign-in, sign-up, password reset and password change.
+
 ## [0.2.0] — 2026-12-05 — Stage 2: Public marketplace
 
 ### Added
