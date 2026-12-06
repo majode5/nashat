@@ -4,6 +4,7 @@ import "server-only";
 export {
   BOOKING_RATE_LIMIT,
   bookCourse,
+  cancelBookingAsAdmin,
   cancelMyBooking,
   getBookingForm,
   getCourseBookingAvailability,

@@ -2,6 +2,32 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.6.0] — 2026-12-06 — Stage 6: Administration
+
+### Added
+
+- Administration dashboard `/admin` (administrators only) with sections: overview,
+  instructors (`/admin/instructors`, `/admin/instructors/[id]`), courses
+  (`/admin/courses`, `/admin/courses/[id]`), bookings, finance, users, categories
+  (`/admin/categories`, new, edit), geography (`/admin/geography`, regions and
+  cities new / edit), pricing, settings and audit log. "لوحة الإدارة" link in the
+  account menu for administrators.
+- Migration `20261210000100_administration`: audited `admin_*` functions
+  (instructor status, course moderation, account status, categories / regions /
+  cities, plans, add-on, settings, payout, instructor payment, refund retry and
+  manual completion) with `assert_admin()` and before/after audit entries;
+  `instructor_settlements.adjustments_agorot`.
+- Administration feature: domain rules, validators, repository, services, Server
+  Actions and components; `cancelBookingAsAdmin()` in the bookings feature.
+- `SIMULATED_REFUNDS_FAIL` (testing only) to try the failed-refund follow-up.
+- Tests: admin rules and validators (unit), admin repository on the embedded
+  database, 8 PostgreSQL tests of the admin functions (319 tests in total).
+
+### Changed
+
+- ADR-16 (administration through audited database functions); API, database,
+  business-rule, development and deployment docs.
+
 ## [0.5.0] — 2026-12-05 — Stage 5: Bookings & payments
 
 ### Added

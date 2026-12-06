@@ -4,7 +4,7 @@
 instructors, coaches and activity centers offering children's courses. Launching in
 Baqa al-Gharbiyye, Jatt and Zemer, built to expand to more cities without code changes.
 
-> **Status:** Stage 5 of 8 (bookings & payments: booking flow, deposits, simulated payment provider, commissions, refunds) is complete. See
+> **Status:** Stage 6 of 8 (administration: moderation, finance, catalog & geography, pricing & settings, audit log) is complete. See
 > [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
 
 ## Tech stack

@@ -25,7 +25,7 @@ also reachable with the anon key, which is why every table is protected by RLS.
 - Server actions return `Result<T>`-style objects for expected failures, so forms
   can show field errors without throwing.
 
-## Current surface (Stages 2–5)
+## Current surface (Stages 2–6)
 
 ### Pages (Server Components, read-only, visitor scope `anon`)
 
@@ -78,6 +78,27 @@ All pages are 🔒 instructor-only (`requireUser({ roles: ["instructor"] })`) an
 | `GET /dashboard`                       | 🔒 instructor | Now also: confirmed-bookings count and an alert when cash bookings await a decision. |
 | `GET /dashboard/bookings`              | 🔒 instructor | Bookings of own courses. `?tab=pending\|confirmed\|completed\|closed`, `?course=<id>`, `?done=confirmed\|rejected\|canceled\|refunded\|refund_failed\|paid`. Parent name and phone are shown only here (needed to run the course). |
 | `GET /dashboard/finance`               | 🔒 instructor | Ledger totals (online payments, commission, refunds, payouts, balance owed), cash received directly, latest entries. |
+
+### Administration (Stage 6)
+
+Every page requires the `admin` role (others are redirected; visitors go to sign-in).
+Lists are paginated (25, `?page=`), searchable (`?q=`) and link-based (work without JavaScript).
+
+| Path | Description |
+| ---- | ----------- |
+| `GET /admin` | Queues (pending instructors, pending courses, refunds needing attention) and statistics: people, money (online payments, net commission, owed to / by instructors), subscriptions |
+| `GET /admin/instructors` | `?tab=pending\|approved\|rejected\|suspended\|all` (default pending) |
+| `GET /admin/instructors/[id]` | Profile, contact, plan, balance, courses, history; actions by status. `?done=approved\|rejected\|suspended` |
+| `GET /admin/courses` | `?tab=pending\|listed\|suspended\|drafts\|ended\|all` |
+| `GET /admin/courses/[id]` | Details, missing data, instructor status, schedule, history; moderation. `?done=approved\|rejected\|suspended\|reinstated` |
+| `GET /admin/users` | `?role=parent\|instructor\|admin`; suspend / reactivate. `?done=suspended\|reactivated` |
+| `GET /admin/bookings` | `?tab=active\|completed\|closed\|all`, search by course, child or parent; cancel with refund. `?done=canceled\|refunded\|refund_failed` |
+| `GET /admin/finance` | Ledger totals, refunds needing attention, instructor balances (payout / payment received), recent settlements. `?done=payout\|received\|retried\|retry_failed\|manual` |
+| `GET /admin/categories`, `/new`, `/[id]` | Categories with usage; create / edit (names ar/he/en, slug, icon, order, active) |
+| `GET /admin/geography`, `/regions/new`, `/regions/[id]`, `/cities/new`, `/cities/[id]` | Regions and their cities; create / edit |
+| `GET /admin/pricing` | Plans and the booking add-on (one form each) |
+| `GET /admin/settings` | All configurable rules, grouped, saved together |
+| `GET /admin/audit` | Audit log, newest first. `?type=<entity_type>`, `?entity=<id>` |
 
 ### Route handlers
 
@@ -151,6 +172,25 @@ logged on the server and shown as a generic message.
 | `simulatedCheckoutAction` (payments)   | `outcome` success\|failure | Simulated page only: builds a **signed** notification and processes it exactly like the webhook → `/account/bookings/<id>?payment=success\|failed\|late` |
 | `instructorBookingAction` (bookings)   | `bookingId`, `command` confirm\|reject\|cancel\|record_payment, `reason`, `refund` (₪; blank = everything paid online), `returnTo` | Course owner (or admin). Confirm: pending cash bookings. Reject: pending, not yet paid. Cancel: confirmed (or pending cash) — opens a refund ≤ the refundable amount (field error otherwise) and executes it with the provider. Record payment: cash price or the balance after a deposit. Redirects to `returnTo?done=<outcome>` (only under `/dashboard/bookings`). |
 
+#### Administration actions (Stage 6, `administration` feature)
+
+All require the `admin` role (service) and run audited `admin_*` database functions. Command
+actions redirect to `returnTo` (only paths under `/admin`) with `?done=<outcome>`; form errors are
+returned in place.
+
+| Action | Fields | Effect |
+| ------ | ------ | ------ |
+| `instructorCommandAction` | `instructorId`, `action` approve\|reject\|suspend\|reinstate, `reason` (required to reject/suspend) | `admin_set_instructor_status` |
+| `courseCommandAction` | `courseId`, `action` approve\|reject\|suspend\|reinstate, `reason` (required to reject/suspend) | `admin_moderate_course` (approve/reinstate re-check completeness, instructor approval, plan quota) |
+| `accountCommandAction` | `userId`, `action` suspend\|reactivate, `reason` | `admin_set_account_status` (never one's own) |
+| `adminCancelBookingAction` | `bookingId`, `reason`, `refund` (₪, blank = everything paid online) | `cancel_booking` as admin, then the refund is executed with the provider |
+| `payoutAction` | `instructorId`, `reference` (required), `notes` | `admin_record_payout` (whole positive balance) |
+| `instructorPaymentAction` | `instructorId`, `amount` (₪, ≤ debt), `reference` | `admin_record_instructor_payment` |
+| `refundCommandAction` | `refundId`, `action` retry\|manual, `reference` (manual) | `admin_retry_refund` + provider, or `admin_complete_refund_manually` |
+| `saveCategoryAction`, `saveRegionAction`, `saveLocationAction` | `id` (blank = new), `nameAr`/`nameHe`/`nameEn`, `slug`, `sortOrder`, `isActive`; category: `description`, `icon`; city: `regionId`, `latitude`, `longitude` | `admin_save_*`; `slug_taken`, `in_use:n`, `region_inactive` → field errors |
+| `savePlanAction`, `saveAddonAction` | `id`, names, `description`, `price` (₪); plan: `maxCourses` (blank = unlimited), `sortOrder`, `isActive` | `admin_update_plan` / `admin_update_addon`; returns a success message |
+| `saveSettingsAction` | one field per setting key | Validated with the settings schema; only changed keys saved (`admin_update_setting`), in one transaction |
+
 The course editor (`saveCourseAction`) gained `bookingEnabled`, `allowCash` and `deposit` (₪, must be below the price); enabling booking requires the booking add-on.
 
 Server Actions accept bodies up to 6 MB (`experimental.serverActions.bodySizeLimit`)
@@ -160,5 +200,4 @@ for image uploads; images are validated again on the server.
 
 | Stage | Surface                                                                                                                                                 |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 6     | Admin actions (approvals, moderation, settings, categories/locations)                                                                                   |
 | 7     | Messaging, reviews and notification actions                                                                                                             |

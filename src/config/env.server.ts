@@ -32,6 +32,8 @@ const serverEnvSchema = z.object({
    * (online payment options are hidden) unless this is set for a preview.
    */
   ALLOW_SIMULATED_PAYMENTS: booleanFlag.optional(),
+  /** Testing only: the simulated provider refuses every refund (exercises the admin retry flow). */
+  SIMULATED_REFUNDS_FAIL: booleanFlag.optional(),
   /** Shared secret for scheduled jobs (course expiry, trial reminders). */
   CRON_SECRET: z.string().min(16).optional(),
   /** Exposes /design-system. Defaults to enabled outside production. */
@@ -68,6 +70,7 @@ export function getServerEnv(): ServerEnv {
       PAYMENT_PROVIDER: process.env.PAYMENT_PROVIDER || undefined,
       PAYMENT_WEBHOOK_SECRET: process.env.PAYMENT_WEBHOOK_SECRET || undefined,
       ALLOW_SIMULATED_PAYMENTS: process.env.ALLOW_SIMULATED_PAYMENTS || undefined,
+      SIMULATED_REFUNDS_FAIL: process.env.SIMULATED_REFUNDS_FAIL || undefined,
       CRON_SECRET: process.env.CRON_SECRET || undefined,
       ENABLE_DESIGN_SYSTEM_PAGE: process.env.ENABLE_DESIGN_SYSTEM_PAGE || undefined,
       SHOW_DEMO_DATA: process.env.SHOW_DEMO_DATA || undefined,

@@ -28,7 +28,7 @@ function sign(secret: string, body: string): string {
   return createHmac("sha256", secret).update(body).digest("hex");
 }
 
-export function createSimulatedProvider(configuredSecret?: string) {
+export function createSimulatedProvider(configuredSecret?: string, options: { failRefunds?: boolean } = {}) {
   // Without a configured secret (development) a random one per server process
   // is enough: notifications are produced and verified by the same process.
   const secret =
@@ -61,6 +61,8 @@ export function createSimulatedProvider(configuredSecret?: string) {
     },
 
     async refund(request) {
+      // Opt-in (SIMULATED_REFUNDS_FAIL) to exercise the failed-refund handling.
+      if (options.failRefunds) return { status: "failed", failureReason: "simulated_refund_failure" };
       return { status: "succeeded", providerReference: `sim_refund_${request.refundId}` };
     },
 

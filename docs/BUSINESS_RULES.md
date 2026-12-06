@@ -217,7 +217,7 @@ trigger). Duplicating copies content and schedule but not dates or the cover.
 
 - `/dashboard/finance` shows the ledger: online payments − commissions − refunds − payouts = amount
   the platform owes the instructor (negative = the instructor owes commission, e.g. from cash bookings).
-- Payouts/settlements and commission invoices for cash bookings are handled by the admin (Stage 6).
+- The administration records payouts and payments received from instructors (see Administration).
 
 ### Course end
 
@@ -230,9 +230,56 @@ trigger). Duplicating copies content and schedule but not dates or the cover.
   external phone numbers/links are flagged for moderation (booking-enabled instructors).
 - `messaging.response_reminder_hours` ⚙️ (default 24).
 
+## Administration (Stage 6)
+
+### Instructors
+
+- pending → approved or rejected; rejected → approved; approved → suspended; suspended → approved.
+- Rejecting and suspending require a reason, shown to the instructor in their account.
+- Only approved instructors are listed; suspending hides the profile and every course at once.
+
+### Courses
+
+- Approving a pending course publishes it only if the data is complete, the instructor is approved
+  and the plan allows another listed course (the same checks as publishing directly).
+- "Return to the instructor" (reject) moves the course back to **draft** with a reason, so the
+  instructor can fix and resubmit it.
+- Suspending (pending, published or full) requires a reason; the instructor can't edit a suspended
+  course, existing bookings stay. Reinstating publishes it again with the approval checks.
+
+### Accounts
+
+- Suspending an account (reason required) blocks sign-in; for an instructor it also suspends an
+  approved profile. Reactivating the account does **not** reactivate the profile — that is a
+  separate decision in the instructors section.
+- An administrator can't change their own account's status.
+
+### Bookings
+
+- Administrators can cancel any pending or confirmed booking, choosing the refund (default: all paid
+  online). Commission follows the same rules as an instructor cancellation.
+
+### Finance
+
+- **Payout**: records a bank transfer already made to the instructor for their whole positive
+  balance (bank reference required). The settlement keeps the breakdown since the previous payout
+  (gross, commission, refunds, adjustments) and a ledger entry brings the balance to zero.
+- **Payment from an instructor**: when the balance is negative (commission owed, e.g. cash
+  bookings) the administrator records what was received (up to the debt, reference required).
+- **Failed refunds**: retry with the provider, or — after refunding outside the platform — mark as
+  refunded manually with a reference.
+
+### Catalog, pricing and settings
+
+- Categories, regions and cities have an Arabic name (required) and optional Hebrew/English names,
+  a unique URL slug, a sort order and an active flag. Nothing is deleted: deactivating a category
+  or city used by listed/pending courses, or a region with active cities, is refused.
+- A new active city appears immediately in instructor forms and search filters — no code change.
+- Plan and add-on changes (price, limit, availability) apply to future decisions: courses already
+  listed above a lowered limit stay listed, but no more can be published. At least one plan must
+  stay available. Commission changes apply to new bookings only (snapshots).
+
 ## Changing a configurable value
 
-Use the admin dashboard (Stage 6). Until then, update the database row (e.g.
-`update platform_settings set value = '1200' where key = 'billing.commission_rate_bps'`),
-which only administrators may do under RLS. Every change is recorded in `audit_logs`
-once the admin dashboard is implemented.
+Use `/admin/settings` (rules) or `/admin/pricing` (plans, add-on). Values are validated, and every
+change is recorded in the audit log (`/admin/audit`) with the old and new value.

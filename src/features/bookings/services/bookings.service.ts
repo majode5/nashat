@@ -269,3 +269,22 @@ export async function runInstructorCommand(input: InstructorCommandInput): Promi
     }
   }
 }
+
+// --- Administrators --------------------------------------------------------------
+
+/**
+ * An administrator cancels any pending or confirmed booking (cancel_booking()
+ * allows admins), optionally refunding up to what was paid online.
+ */
+export async function cancelBookingAsAdmin(
+  bookingId: string,
+  reason: string | null,
+  refundAgorot: number | null,
+): Promise<"canceled" | "refunded" | "refund_failed"> {
+  const user = await requireUser({ roles: ["admin"], next: "/admin/bookings" });
+  const refundId = await asUser(user.id, (tx) =>
+    repository.cancelBooking(tx, bookingId, reason, refundAgorot),
+  );
+  if (!refundId) return "canceled";
+  return (await executeRefund(refundId)) === "succeeded" ? "refunded" : "refund_failed";
+}

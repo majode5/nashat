@@ -39,5 +39,8 @@ export function getProviderByKey(key: string): PaymentProvider | null {
 }
 
 export function getSimulatedProvider(): SimulatedProvider {
-  return createSimulatedProvider(getServerEnv().PAYMENT_WEBHOOK_SECRET);
+  const env = getServerEnv();
+  return createSimulatedProvider(env.PAYMENT_WEBHOOK_SECRET, {
+    failRefunds: env.SIMULATED_REFUNDS_FAIL === true,
+  });
 }

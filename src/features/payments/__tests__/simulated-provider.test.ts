@@ -44,4 +44,13 @@ describe("simulated payment provider", () => {
     const signature = createHmac("sha256", SECRET).update(body).digest("hex");
     expect(() => provider.verifyNotification(body, signature)).toThrow();
   });
+
+  it("refunds succeed unless the failure switch is on", async () => {
+    const request = { refundId: "r1", paymentReference: "sim_p", amountAgorot: 1000 };
+    expect(await createSimulatedProvider(SECRET).refund(request)).toMatchObject({ status: "succeeded" });
+    expect(await createSimulatedProvider(SECRET, { failRefunds: true }).refund(request)).toEqual({
+      status: "failed",
+      failureReason: "simulated_refund_failure",
+    });
+  });
 });

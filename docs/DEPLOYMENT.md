@@ -36,6 +36,7 @@ host's encrypted settings.
 | `PAYMENT_PROVIDER`        | `simulated` (the only adapter so far). |
 | `ALLOW_SIMULATED_PAYMENTS` | Leave unset in production: the simulated provider takes no real money, so online options are hidden and only cash bookings are offered. Set `true` only on demo/preview deployments. |
 | `PAYMENT_WEBHOOK_SECRET`  | ≥ 32 random chars. Signs/verifies payment notifications; required (with `ALLOW_SIMULATED_PAYMENTS`) for online payments in a production build. In development a random per-process secret is used. |
+| `SIMULATED_REFUNDS_FAIL`  | Testing only — makes every simulated refund fail (to try the admin follow-up). Never set in production. |
 
 The connection role must be allowed to `set role anon` / `set role authenticated`
 (true for Supabase's `postgres` role).

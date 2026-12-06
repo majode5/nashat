@@ -94,6 +94,23 @@ Demo courses with booking (course id suffix → instructor `demo-<n>`): 1001 →
 1005 → 103 (full), 1009 → 105, 1011 → 106, 1014 → 107, 1017 → 108, 1022 → 110. Courses 1001,
 1003, 1005 and 1011 also offer a 20% deposit.
 
+### Administration in development
+
+Sign in as `demo-100@demo.nashat.invalid` (password `demo-1234`) and open **لوحة الإدارة** from the
+account menu (`/admin`). The demo data includes something to decide on:
+
+- a pending instructor, أنس جابر (`demo-112`) → `/admin/instructors`;
+- a pending course, "مخيم روبوتات الربيع" (course 1031, instructor `demo-106`) → `/admin/courses`;
+- positive instructor balances from demo payments → `/admin/finance` (record a payout with any
+  reference, e.g. `BANK-001`).
+
+Other things to try: add a city in `/admin/geography` (it appears in the search filters at once),
+change the commission in `/admin/settings`, then look at `/admin/audit`.
+
+To try the failed-refund follow-up, start the server with `SIMULATED_REFUNDS_FAIL=true`, cancel a
+booking paid online from `/admin/bookings`, then use *إعادة المحاولة* / *أُعيد يدويًا* in
+`/admin/finance`. Never set this outside development.
+
 ### Database on Supabase
 
 The migrations live in `database/migrations` and follow Supabase CLI naming.

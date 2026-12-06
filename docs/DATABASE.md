@@ -100,6 +100,7 @@ added in the stage that owns them (see ARCHITECTURE.md §5).
 | `20261207000100_accounts_and_rate_limits` | Sign-up provisioning trigger, e-mail sync, slug generator, e-mail guard, rate limiter |
 | `20261208000100_instructor_management`    | Publication requirements, `submit_course`, plan quota, trial/plan functions, seat status, last-slot trigger, listing requires a subscription, `run_maintenance` |
 | `20261209000100_bookings_flow`            | Booking/payment settings, seat-sync trigger, `course_booking_options`, `create_booking`, online payment + signed-result functions, refunds, instructor decisions, commission earn/reverse, ledger entries, hold release, `run_maintenance` (booking steps) |
+| `20261210000100_administration`           | `assert_admin`, audit helper, audited `admin_*` functions (moderation, accounts, catalog, pricing, settings, payouts, instructor payments, refund follow-up), `instructor_settlements.adjustments_agorot` |
 
 Adding a migration: create `database/migrations/<YYYYMMDDHHMMSS>_<name>.sql`,
 never edit an applied one, run `npm run test:db`, document it here.
@@ -203,6 +204,32 @@ Triggers and rules:
 - New settings: `bookings.payment_hold_minutes` (30, public), `billing.reverse_commission_on_cancel` (true).
 - `bookings_cancellation_fields` now allows a system cancellation (`payment_expired`,
   `course_ended`) without `canceled_by_role`.
+
+## Administration (Stage 6)
+
+Administrators read every table through RLS; they change data only through these
+`SECURITY DEFINER` functions (granted to `authenticated`). Each starts with
+`assert_admin()` (42501 `admin_required` for anyone else) and writes an `audit_logs`
+row (`write_audit_change`: action, entity, before/after, metadata) in the same
+transaction. Errors: `P0001` codes mapped by `mapAdminError`, `P0002` not found.
+
+| Function | Effect / errors |
+| -------- | --------------- |
+| `admin_set_instructor_status(instructor, status, reason)` | pending → approved\|rejected, rejected → approved, approved → suspended, suspended → approved (`invalid_transition`); reason required to reject/suspend (`reason_required`); sets `approved_at/by`. Audit `instructor.<status>` |
+| `admin_moderate_course(course, action, reason)` → status | `approve` (pending → published) and `reinstate` (suspended → published) check `instructor_not_approved`, `course_incomplete:<issues>`, `subscription_required`, `plan_limit_reached:<n>`; `reject` (pending → draft) and `suspend` (pending/published/full → suspended) need a reason. Audit `course.approved\|rejected\|suspended\|reinstated` |
+| `admin_set_account_status(user, status, reason)` | `cannot_change_self`; reason to suspend; suspending an instructor also suspends an approved profile. Audit `account.suspended\|reactivated` |
+| `admin_save_category / admin_save_region / admin_save_location(...)` → id | Insert when id is null, else update. `slug_taken`, `region_inactive`, `in_use:<n>` (deactivating a category/city used by pending or listed courses, or a region with active cities). Audit `<entity>.created\|updated` |
+| `admin_update_plan(...)`, `admin_update_addon(...)` | Price, names, limit, order, availability; `last_active_plan`. Audit `plan.updated`, `addon.updated` |
+| `admin_update_setting(key, value)` | `setting_not_found` (P0002), `invalid_setting_value` (JSON type differs); no-op when unchanged; sets `updated_by`. Audit `settings.updated` |
+| `admin_record_payout(instructor, reference, notes)` → settlement id | `reference_required`, `nothing_to_pay`. Inserts a `paid` settlement (period and gross/commission/refunds/adjustments since the last payout) and a `settlement_payout` ledger entry of −balance. Audit `settlement.paid` |
+| `admin_record_instructor_payment(instructor, amount, reference)` | Instructor owes commission (negative balance); `invalid_amount:<owed>`. Ledger `adjustment` (+). Audit `ledger.instructor_payment` |
+| `admin_retry_refund(refund)` | failed → processing (the service then calls the provider). Audit `refund.retried` |
+| `admin_complete_refund_manually(refund, reference)` | failed/processing → completed via `complete_refund` (`manual:<ref>`). Audit `refund.completed_manually` |
+
+Internal helpers (not executable by clients): `write_audit_change`, `require_reason`,
+`catalog_usage`, `instructor_ledger_balance`.
+
+The settlements net-payout CHECK is now `net = gross − commission − refunds + adjustments`.
 
 ## Seeds
 

@@ -4,6 +4,7 @@
  * (enforced by the `Messages` type in ../index.ts).
  */
 import { plural } from "../plural";
+import { adminAr } from "./ar-admin";
 
 export const ar = {
   common: {
@@ -954,4 +955,5 @@ export const ar = {
       unavailable: "الدفع عبر المنصة غير متاح حاليًا.",
     },
   },
+  admin: adminAr,
 } as const;
