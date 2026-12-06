@@ -26,3 +26,6 @@ test-results/
 *.log
 .vercel
 supabase/.temp/
+
+# Report screenshots (local only)
+shots*/
