@@ -1,7 +1,7 @@
 import { Check, EyeOff, MessagesSquare, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, EmptyState } from "@/components/ui";
+import { Alert, BidiText, EmptyState } from "@/components/ui";
 import { AdminCommandForm, AdminPageHeader, DoneAlert } from "@/features/administration";
 import { flagLabels, moderateMessageAction } from "@/features/messaging";
 import { getHeldMessages } from "@/features/messaging/server";
@@ -43,7 +43,7 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
                 </p>
               </div>
               <p className="rounded-lg bg-neutral-50 px-3 py-2 leading-relaxed break-words whitespace-pre-wrap">
-                {message.body}
+                <BidiText text={message.body} />
               </p>
               <p className="text-sm text-warning">{t.detected(flagLabels(message.flags))}</p>
               <div className="flex flex-wrap items-center gap-2">

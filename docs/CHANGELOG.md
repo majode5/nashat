@@ -2,6 +2,37 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.8.0] — 2026-12-06 — Stage 8: Testing & deployment
+
+### Added
+
+- End-to-end suite (`npm run test:e2e`, Playwright, 23 tests): visitor, parent, instructor
+  and administrator journeys; access control between roles; cron and webhook secrets;
+  security headers; no sideways scrolling at 360 / 768 / 1280 px; accessibility with axe
+  (WCAG 2.1 AA) on public and signed-in pages. Runs on a production build with the embedded
+  database — no external services.
+- Content-Security-Policy with a per-request nonce (`src/lib/security`, ADR-18),
+  `Cross-Origin-Opener-Policy`, HSTS in production.
+- `GET /api/health` for uptime monitoring.
+- Migration `20261212000100_privilege_hardening` (API roles lose `TRUNCATE`, `REFERENCES`,
+  `TRIGGER` and writes on views) and `20261212000200_performance_indexes`.
+- Database privilege tests (`privileges.test.ts`): allowlists of callable functions,
+  `search_path` on every `SECURITY DEFINER` function, server-only functions.
+- `npm run security:bundle`: fails if a server secret reaches the browser bundle.
+- CI workflow (`.github/workflows/ci.yml`): checks, `npm audit`, PostgreSQL suite, build,
+  E2E, bundle scan. `vercel.json` with the daily maintenance cron.
+- `docs/SECURITY.md` (threat model, protections, findings); deployment guide with release
+  procedure, monitoring and a pre-launch checklist; E2E guide in DEVELOPMENT.md.
+
+### Fixed
+
+- Accessibility: course facts list structure; header icons and the account menu now have
+  names that match their visible text; hidden (instead of faded, low-contrast) booking
+  fields in the course editor.
+- Phone numbers and other number runs in messages keep their digit order in Arabic text
+  (`BidiText`).
+- The browser no longer downloads the validation library (zod) on every page.
+
 ## [0.7.0] — 2026-12-06 — Stage 7: Communication & reviews
 
 ### Added

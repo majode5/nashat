@@ -1,6 +1,6 @@
 {
   "name": "nashat",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "نشاط — منصة دورات وأنشطة الأطفال (Children's activities marketplace)",
   "engines": {
@@ -21,7 +21,9 @@
     "db:demo": "bash scripts/db/demo.sh seed",
     "db:demo:purge": "bash scripts/db/demo.sh purge",
     "demo:covers": "node scripts/demo/generate-cover-art.mjs",
-    "check": "npm run typecheck && npm run lint && npm run test"
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "test:e2e": "playwright test",
+    "security:bundle": "bash scripts/security/scan-client-bundle.sh"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
@@ -42,6 +44,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -60,5 +64,8 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "playwright-core": "1.63.0"
   }
 }

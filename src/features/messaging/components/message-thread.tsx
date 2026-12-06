@@ -1,4 +1,5 @@
 import { EyeOff, ShieldAlert } from "lucide-react";
+import { BidiText } from "@/components/ui";
 import { getMessages } from "@/i18n";
 import { cn } from "@/utils/cn";
 import { formatDateTime } from "@/utils/format";
@@ -28,7 +29,9 @@ export function MessageThread({ messages }: { messages: readonly ThreadMessage[]
               )}
             >
               <span className="text-xs font-semibold text-ink-muted">{m.mine ? t.you : m.senderName}</span>
-              <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{m.body}</p>
+              <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">
+                <BidiText text={m.body} />
+              </p>
               {notice === "held" && (
                 <p className="flex items-start gap-1.5 text-xs text-warning">
                   <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />

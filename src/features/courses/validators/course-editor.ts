@@ -7,7 +7,9 @@ import type { DayOfWeek } from "@/utils/format";
 const t = getMessages().dashboard.editor.errors;
 const v = getMessages().validation;
 
-export const MAX_WEEKLY_SLOTS = 14;
+import { MAX_WEEKLY_SLOTS } from "../domain/schedule";
+
+export { MAX_WEEKLY_SLOTS };
 export const MAX_PRICE_SHEKELS = 100_000;
 
 const blankToUndefined = (value: unknown) =>

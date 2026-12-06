@@ -2,7 +2,7 @@ import { ChevronRight, Lock, LockOpen } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Card, CardBody } from "@/components/ui";
+import { Badge, BidiText, Card, CardBody } from "@/components/ui";
 import { AdminCommandForm, AdminPageHeader, DoneAlert } from "@/features/administration";
 import { conversationLockAction, flagLabels, moderateMessageAction } from "@/features/messaging";
 import { getConversationForModeration } from "@/features/messaging/server";
@@ -79,7 +79,9 @@ export default async function AdminConversationPage({
                   <span className="font-semibold text-ink">{message.senderName}</span>
                   <span>{formatDateTime(message.createdAt)}</span>
                 </div>
-                <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{message.body}</p>
+                <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">
+                  <BidiText text={message.body} />
+                </p>
                 {message.flags.length > 0 && (
                   <p className="text-xs text-warning">{t.detected(flagLabels(message.flags))}</p>
                 )}

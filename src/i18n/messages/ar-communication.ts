@@ -65,8 +65,9 @@ export const notificationsAr = {
   title: "الإشعارات",
   subtitle: "آخر ما حدث في تسجيلاتك ورسائلك وتقييماتك.",
   empty: "لا توجد إشعارات.",
-  bell: (n: number) => (n > 0 ? `الإشعارات (${n} جديدة)` : "الإشعارات"),
-  messagesLink: (n: number) => (n > 0 ? `الرسائل (${n} غير مقروءة)` : "الرسائل"),
+  /** Accessible names of the header icons; `count` is the visible badge text ("3", "99+"). */
+  bell: (count: string) => (count ? `الإشعارات، ${count} جديدة` : "الإشعارات"),
+  messagesLink: (count: string) => (count ? `الرسائل، ${count} غير مقروءة` : "الرسائل"),
   markAllRead: "تحديد الكل كمقروء",
   markedRead: "تم تحديد كل الإشعارات كمقروءة.",
   newLabel: "جديد",

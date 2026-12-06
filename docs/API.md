@@ -25,7 +25,7 @@ also reachable with the anon key, which is why every table is protected by RLS.
 - Server actions return `Result<T>`-style objects for expected failures, so forms
   can show field errors without throwing.
 
-## Current surface (Stages 2–7)
+## Current surface (Stages 2–8)
 
 ### Pages (Server Components, read-only, visitor scope `anon`)
 
@@ -122,6 +122,7 @@ The header shows, for parents and instructors, a messages icon (unread conversat
 
 | Route                | Description                                                                                                                                                                                            |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/health` | Health check for uptime monitors and the E2E server (Stage 8). Runs `select 1` on the database: 200 `{"status":"ok"}` or 503 `{"status":"unavailable"}` (the error is logged, never returned). `Cache-Control: no-store`. No authentication; reveals nothing else. |
 | `GET\|POST /api/cron/maintenance` | Scheduled job (daily). `Authorization: Bearer <CRON_SECRET>` (constant-time compare) → 401 otherwise, 503 if `CRON_SECRET` is unset. Runs `public.run_maintenance()` and returns its counts as JSON (`courses_completed`, `courses_expired`, `courses_reverted_to_draft`, `trials_ended`, `subscriptions_canceled`, and since Stage 5 `booking_holds_released`, `bookings_completed`, `bookings_canceled_unconfirmed`, and since Stage 7 `trial_reminders`, `reply_reminders`, `notifications_removed` from `run_notification_jobs()`). |
 | `POST /api/payments/webhooks/[provider]` | Payment provider notifications. Body ≤ 64 KB (413). Verified by the provider adapter (simulated: hex HMAC-SHA256 of the raw body in `x-nashat-signature`) → 403 on a bad signature, 404 for an unknown provider or payment reference. Applied in the system scope; idempotent. Response: `{received: true, outcome: confirmed\|failed\|refund_required\|already_processed}`. A payment for a booking whose hold expired is refunded automatically. |
 | `GET /media/[...path]` | Serves images uploaded to the **local** development storage (`.data/uploads`). Only app-generated paths (`<bucket>/<uuid>/<uuid>.webp`) are accepted; anything else is 404. `Content-Type: image/webp`, immutable cache. |

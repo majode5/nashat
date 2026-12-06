@@ -29,9 +29,9 @@ export function UserMenu({ user }: { user: Pick<CurrentUser, "fullName" | "role"
     <details className="relative">
       <summary
         className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-neutral-100 [&::-webkit-details-marker]:hidden"
-        aria-label={t.auth.accountMenu}
+        aria-label={`${t.auth.accountMenu}: ${user.fullName}`}
       >
-        <Avatar name={user.fullName} size="sm" />
+        <Avatar name={user.fullName} size="sm" decorative />
         <span className="hidden max-w-32 truncate text-sm font-medium sm:inline">{user.fullName}</span>
         <ChevronDown className="size-4 text-ink-subtle" aria-hidden />
       </summary>

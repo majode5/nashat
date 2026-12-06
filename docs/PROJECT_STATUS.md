@@ -1,6 +1,6 @@
 # Project status
 
-_Last updated: 2026-12-06 — Stage 7 complete, awaiting approval for Stage 8._
+_Last updated: 2026-12-06 — Stage 8 complete (all planned stages delivered), awaiting approval._
 
 ## Stage plan
 
@@ -13,7 +13,7 @@ _Last updated: 2026-12-06 — Stage 7 complete, awaiting approval for Stage 8._
 | 5   | Bookings & payments (booking RPC, availability, deposits, provider abstraction, commissions, simulated payments) | ✅ Complete |
 | 6   | Administration (dashboard, moderation, pricing/settings, finance, geography, audit log UI)                       | ✅ Complete |
 | 7   | Communication & reviews (messaging, notifications, inquiries, reviews)                                           | ✅ Complete |
-| 8   | Testing & deployment (E2E, security review, responsiveness, performance, deployment docs)                        | ⏳ Next     |
+| 8   | Testing & deployment (E2E, security review, responsiveness, performance, deployment docs)                        | ✅ Complete |
 
 ## Stage 1 — delivered
 
@@ -96,6 +96,15 @@ _Last updated: 2026-12-06 — Stage 7 complete, awaiting approval for Stage 8._
 - [x] Admin moderation: `/admin/messages` (approve / hide held messages, read a conversation, lock / unlock) and `/admin/reviews` (reported / hidden / all; hide with reason, publish, dismiss) — all audited; queues on the overview
 - [x] 348 automated tests: 226 unit, 68 embedded-DB integration, 54 PostgreSQL integration (+ a Playwright walkthrough of every communication flow at 390 px)
 
+## Stage 8 — delivered
+
+- [x] End-to-end suite with Playwright: 23 tests covering every role's main journeys, access control between roles, protected job/webhook, security headers, responsiveness (360 / 768 / 1280 px) and accessibility (axe, WCAG 2.1 AA); each test also fails on browser errors
+- [x] Security review (`SECURITY.md`): nonce-based CSP and extra headers; database privilege audit with allowlist tests and a hardening migration; bundle secret scan; `npm audit` clean; 5 findings, all fixed
+- [x] Accessibility fixes found by axe; phone-number direction in messages
+- [x] Performance: pages answer in ≈ 20–50 ms on the server and show content in ≈ 0.1–0.25 s (demo data, local); zod removed from the browser bundle; indexes for town-only search and frequent foreign keys
+- [x] Deployment readiness: `/api/health`, `vercel.json` cron, CI workflow, release procedure, monitoring and pre-launch checklist (`DEPLOYMENT.md`)
+- [x] 385 automated tests: 231 unit, 70 embedded-DB integration, 61 PostgreSQL integration, 23 end-to-end
+
 ## Not yet implemented (by design — later stages)
 
 - Paid subscription billing (after the trial) and a real payment provider (before launch); until then an ended trial leaves courses unlisted (`past_due`)
@@ -103,7 +112,6 @@ _Last updated: 2026-12-06 — Stage 7 complete, awaiting approval for Stage 8._
 - Changing the login e-mail; account deletion requests
 - Automatic bank transfers to instructors (payouts are recorded after a manual transfer) and tax invoices
 - Attachments in messages, real-time push (threads refresh every 15 seconds instead)
-- E2E tests with Playwright (Stage 8)
 
 ## Open decisions (need product/legal input)
 

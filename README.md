@@ -17,7 +17,7 @@ Baqa al-Gharbiyye, Jatt and Zemer, built to expand to more cities without code c
 | Database / Auth | PostgreSQL via Supabase (row-level security on every table)                              |
 | Validation      | Zod 4                                                                                    |
 | Icons           | Lucide                                                                                   |
-| Tests           | Vitest + Testing Library (unit), PostgreSQL integration tests, Playwright (E2E, Stage 8) |
+| Tests           | Vitest + Testing Library (unit), PostgreSQL integration tests, Playwright + axe (E2E) |
 
 ## Quick start
 
@@ -41,6 +41,8 @@ Connecting a real Supabase database is described in [docs/DEVELOPMENT.md](docs/D
 | `npm run build` / `npm start`               | Production build / server                                                              |
 | `npm run check`                             | Typecheck + lint + unit + integration tests (embedded DB)                              |
 | `npm run test:db`                           | Rebuilds a throwaway local PostgreSQL DB from migrations and runs DB integration tests |
+| `npm run test:e2e`                          | Builds and starts the app, then runs the Playwright end-to-end suite                   |
+| `npm run security:bundle`                   | After a build: fails if a server secret reached the browser bundle                     |
 | `npm run db:apply -- --seed`                | Applies migrations (+ reference seeds) to `$DATABASE_URL`                              |
 | `npm run db:demo` / `npm run db:demo:purge` | Loads / removes demo data in `$DATABASE_URL`                                           |
 | `npm run demo:covers`                       | Regenerates the illustrated demo cover images                                          |
@@ -55,6 +57,7 @@ Connecting a real Supabase database is described in [docs/DEVELOPMENT.md](docs/D
 | [BUSINESS_RULES.md](docs/BUSINESS_RULES.md) | Pricing, commission, trial, publication, bookings, messaging, reviews  |
 | [API.md](docs/API.md)                       | Server actions / route handlers and their contracts                    |
 | [DEVELOPMENT.md](docs/DEVELOPMENT.md)       | Local setup, branding, adding/modifying features, testing              |
-| [DEPLOYMENT.md](docs/DEPLOYMENT.md)         | Environments, secrets, migrations, backups                             |
+| [DEPLOYMENT.md](docs/DEPLOYMENT.md)         | Environments, secrets, migrations, backups, pre-launch checklist       |
+| [SECURITY.md](docs/SECURITY.md)             | Threat model, protections, automated checks, review findings           |
 | [CHANGELOG.md](docs/CHANGELOG.md)           | Version history                                                        |
 | [PROJECT_STATUS.md](docs/PROJECT_STATUS.md) | Completed vs pending features, stage plan                              |

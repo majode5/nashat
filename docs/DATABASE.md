@@ -101,6 +101,9 @@ added in the stage that owns them (see ARCHITECTURE.md §5).
 | `20261208000100_instructor_management`    | Publication requirements, `submit_course`, plan quota, trial/plan functions, seat status, last-slot trigger, listing requires a subscription, `run_maintenance` |
 | `20261209000100_bookings_flow`            | Booking/payment settings, seat-sync trigger, `course_booking_options`, `create_booking`, online payment + signed-result functions, refunds, instructor decisions, commission earn/reverse, ledger entries, hold release, `run_maintenance` (booking steps) |
 | `20261210000100_administration`           | `assert_admin`, audit helper, audited `admin_*` functions (moderation, accounts, catalog, pricing, settings, payouts, instructor payments, refund follow-up), `instructor_settlements.adjustments_agorot` |
+| `20261211000100_communication`            | Notification triggers, contact-detail detection, conversation / message / review functions, audited moderation, `run_notification_jobs()` |
+| `20261212000100_privilege_hardening`      | Removes `TRUNCATE`/`REFERENCES`/`TRIGGER` on tables and all writes on views from `anon`/`authenticated` (SECURITY.md F-1) |
+| `20261212000200_performance_indexes`      | Town-only search index; indexes on `bookings.child_id`, `refunds.payment_id`, `financial_ledger_entries.payment_id` |
 
 Adding a migration: create `database/migrations/<YYYYMMDDHHMMSS>_<name>.sql`,
 never edit an applied one, run `npm run test:db`, document it here.
@@ -260,6 +263,14 @@ same way; users only read and mark them read.
 
 New review columns: `reported_at`, `report_reason`, `moderation_reason`. RLS on `messages` now
 shows participants the visible messages plus their own (held/hidden), and administrators everything.
+
+## Privileges (Stage 8)
+
+`tests/integration/database/privileges.test.ts` keeps allowlists of the functions `anon` and
+`authenticated` may execute, checks that every `SECURITY DEFINER` function pins `search_path`,
+that server-only functions (payments, refunds, jobs, audit writes) are not executable by API
+roles, and that no API role holds privileges RLS cannot guard. A new callable function fails
+the test until it is reviewed and added — see [SECURITY.md](SECURITY.md#3-database-privileges-tested).
 
 ## Seeds
 

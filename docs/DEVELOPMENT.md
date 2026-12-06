@@ -163,12 +163,43 @@ ADMIN_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres npm ru
 
 `npm run check` (typecheck + lint + unit tests + integration tests on the
 embedded database) and `npm run test:db` (real PostgreSQL: migrations, seeds,
-demo seed idempotency, demo purge, access-control tests) must pass before every
-commit. ESLint enforces module boundaries.
+demo seed idempotency, demo purge, access-control and privilege tests) must pass before every
+commit; `npm run test:e2e` before every release (CI runs all three). ESLint enforces module boundaries.
 
 Tests live next to the code (`*.test.ts[x]`, unit/jsdom) and in
 `tests/integration` (node): `marketplace/` uses the embedded database and
 always runs; `database/` needs `TEST_DATABASE_URL` (set by `npm run test:db`).
+
+### End-to-end tests (Playwright)
+
+```bash
+npm run test:e2e
+```
+
+Builds the app, starts it on port 3200 as a production server with the embedded
+database, demo data and E2E-only secrets (`tests/e2e/env.ts`), and runs `tests/e2e`
+in Chromium at 390 × 844 (phone). Nothing external is needed; every run starts from
+fresh demo data. First time on a new machine: `npx playwright install chromium`.
+
+| Spec                   | Covers                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| `public`               | Search, course and instructor pages, 404s, security headers and a fresh CSP nonce per request    |
+| `access-control`       | Redirects to sign-in, each role kept in its area, no off-site redirect, cron and webhook secrets |
+| `parent`               | Register → add a child → sign out/in; book, pay on the simulated checkout, confirmed            |
+| `instructor`           | Create a course with a schedule and cover, submit for review; confirm a cash booking            |
+| `admin`                | Every section loads; approve an instructor (audit log); settings validation                     |
+| `communication`        | Held message → admin approval → delivered; new conversation; review → reply → report → hide      |
+| `responsive`           | No sideways scrolling at 360, 768 and 1280 px on public and role pages                           |
+| `accessibility`        | axe (WCAG 2.0/2.1 A and AA) on public and signed-in pages; serious/critical issues fail          |
+
+Every test also fails on a browser error or console error. Demo accounts sign in
+once per run (`signInDemo`), because the sign-in rate limit allows 10 attempts per
+account in 10 minutes. `E2E_BASE_URL=https://… npm run test:e2e` runs the suite
+against an existing deployment with demo data and local sign-in (with
+`E2E_CRON_SECRET` for its cron secret) — never production.
+
+After a build, `npm run security:bundle` checks that no server secret reached the
+browser bundle. CI (`.github/workflows/ci.yml`) runs all of the above on each pull request.
 
 ## Branding
 

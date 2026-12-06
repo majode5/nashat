@@ -143,7 +143,9 @@ tables, dependencies and stage.
 7. **Money** — integer agorot; prices/rates snapshotted on bookings & invoices;
    append-only ledger and audit log.
 8. **Privacy** — children: first name + birth date only; no raw card data ever.
-9. **Headers** — `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
+9. **Headers** — a nonce-based Content-Security-Policy per request (ADR-18), `X-Frame-Options`,
+   `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS in
+   production. Details and the Stage 8 review: [SECURITY.md](SECURITY.md).
 10. **Rate limiting** — `src/lib/rate-limit`: fixed-window counters in
     `rate_limit_hits` (keys hashed, never raw e-mails/IPs), on sign-in (per IP and
     per e-mail), sign-up (per IP), password reset (per IP and e-mail) and
@@ -165,6 +167,9 @@ tables, dependencies and stage.
     change goes through an `admin_*` function that re-checks the role and writes the
     audit log (ADR-16). Administrators can't suspend their own account. The audit
     log is append-only and is not removed by the demo purge (it is the history).
+16. **Database privileges** — `anon`/`authenticated` may execute only reviewed functions
+    (allowlists tested in `privileges.test.ts`); money movement and jobs are server-only;
+    the API roles hold no privilege that RLS cannot guard (`TRUNCATE`, writes on views).
 
 ## 6. Internationalisation
 
@@ -205,3 +210,4 @@ WCAG AA contrast for the palette.
 | ADR-15 | Bookings and money in database functions; payment outcomes only from signed notifications | `create_booking()` locks the course row, re-checks every rule (parent, own child, age at course start, availability, option, duplicates) and snapshots price, deposit and commission rate; a trigger keeps `reserved_seats` in step with booking status and the capacity CHECK makes overbooking impossible. Online bookings hold a seat for `bookings.payment_hold_minutes`; expired holds are released lazily (availability/booking) and by `run_maintenance()`. Payment results are accepted only through `PaymentProvider.verifyNotification()` → `apply_payment_result()` in the system scope, so a forged redirect or client call can't confirm a booking; a payment that arrives after its hold expired is refunded automatically. Every money movement writes an append-only ledger entry. The simulated provider uses the same path (signed notifications), so replacing it with a real provider touches only one adapter. |
 | ADR-16 | Administration only through audited database functions | Administrators read everything through RLS, but every change they make goes through a `SECURITY DEFINER` `admin_*` function that starts with `assert_admin()` (the caller's own role — definer rights alone grant nothing), validates the transition, and writes an `audit_logs` entry with before/after data in the same transaction. The UI offers only the actions the rules allow (`domain/admin.ts`), the services require the admin role again, and the database enforces both. Nothing is deleted: categories, regions, cities and plans are deactivated, and deactivating one that listed or pending courses use is refused. Money actions (payouts, instructor payments, manual refunds) append ledger entries; payouts record a transfer made outside the platform. |
 | ADR-17 | Notifications from database triggers; messages moderated before delivery | Every event that matters to a user (booking decisions, refunds, moderation, messages, reviews) inserts its notification in the same transaction, from a trigger — so no code path can forget it, and a rolled-back change sends nothing. The text is rendered from `type` + `data` through the i18n catalog (the stored Arabic title is a fallback), so a later language switch needs no data migration. In-app only for now; e-mail/SMS will be a delivery adapter reading the same table. Messages that look like an attempt to move off the platform are stored as `flagged` and shown only to their sender and administrators until approved (row-level security, not UI filtering). |
+| ADR-18 | Content-Security-Policy with a per-request nonce, set in the proxy | `src/proxy.ts` creates a random nonce for every page request and sends the policy both to Next.js (request header, so its own scripts get the nonce) and to the browser. `strict-dynamic` lets only nonce-bearing scripts and what they load run, so an injected `<script>` or inline handler does nothing. The cost is that pages are rendered per request (they already are: `force-dynamic`). Prefetch requests skip the proxy. Built by `src/lib/security/csp.ts` (unit-tested); a real payment provider's checkout origin must be added to `form-action`. |

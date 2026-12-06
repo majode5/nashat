@@ -8,6 +8,12 @@ export interface AvatarProps {
   src?: string | null;
   size?: keyof typeof sizes;
   className?: string;
+  /**
+   * Purely visual (the surrounding control already names the person): the
+   * initials are drawn with CSS so they add no text to the accessible name
+   * check (WCAG 2.5.3 "label in name").
+   */
+  decorative?: boolean;
 }
 
 /** Arabic definite article; skipped so "مركز النجوم" → "من" rather than "ما". */
@@ -24,7 +30,7 @@ export function getInitials(name: string): string {
 }
 
 /** User/instructor picture with an initials fallback. */
-export function Avatar({ name, src, size = "md", className }: AvatarProps) {
+export function Avatar({ name, src, size = "md", className, decorative = false }: AvatarProps) {
   const pixels = sizes[size];
   return (
     <span
@@ -33,9 +39,12 @@ export function Avatar({ name, src, size = "md", className }: AvatarProps) {
         className,
       )}
       style={{ width: pixels, height: pixels, fontSize: pixels * 0.36 }}
+      aria-hidden={decorative || undefined}
     >
       {src ? (
-        <Image src={src} alt={name} fill sizes={`${pixels}px`} className="object-cover" />
+        <Image src={src} alt={decorative ? "" : name} fill sizes={`${pixels}px`} className="object-cover" />
+      ) : decorative ? (
+        <span data-initials={getInitials(name)} className="before:content-[attr(data-initials)]" />
       ) : (
         <span aria-label={name} role="img">
           {getInitials(name)}

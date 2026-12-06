@@ -39,9 +39,8 @@ import {
   publicationIssues,
   type PublicationIssue,
 } from "../domain/publication";
-import { scheduleDays } from "../domain/schedule";
+import { MAX_WEEKLY_SLOTS, scheduleDays } from "../domain/schedule";
 import type { OwnCourse } from "../types";
-import { MAX_WEEKLY_SLOTS } from "../validators/course-editor";
 
 const t = getMessages();
 const e = t.dashboard.editor;
@@ -776,7 +775,8 @@ function BookingSettings({
             {error("bookingEnabled")}
           </p>
         )}
-        <div className={cn("grid gap-4", !enabled && "opacity-60")}>
+        {/* Hidden (not removed) while booking is off: the values are kept and still saved. */}
+        <div className="grid gap-4" hidden={!enabled}>
           <Checkbox
             name="allowCash"
             label={b.allowCash}

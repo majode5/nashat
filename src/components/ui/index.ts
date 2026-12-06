@@ -5,6 +5,7 @@
  */
 export { Alert, type AlertProps } from "./alert";
 export { Avatar, getInitials, type AvatarProps } from "./avatar";
+export { BidiText } from "./bidi-text";
 export { Badge, badgeVariants, type BadgeProps, type BadgeTone } from "./badge";
 export {
   Button,

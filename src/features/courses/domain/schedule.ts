@@ -1,5 +1,8 @@
 import type { DayOfWeek } from "@/utils/format";
 
+/** Most weekly meetings a course can list (shared by the editor and its validator). */
+export const MAX_WEEKLY_SLOTS = 14;
+
 /** One weekly meeting: day (0 = Sunday) and "HH:MM" times. */
 export interface ScheduleSlot {
   day: DayOfWeek;

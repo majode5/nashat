@@ -32,15 +32,16 @@ export function CourseFacts({ course }: { course: CourseDetails }) {
   return (
     <dl className="grid gap-4 sm:grid-cols-2">
       {facts.map(({ icon: Icon, label, value, detail }) => (
-        <div key={label} className="flex gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
-            <Icon className="size-5" aria-hidden />
-          </span>
-          <div className="grid gap-0.5">
-            <dt className="text-sm text-ink-muted">{label}</dt>
-            <dd className="font-semibold">{value}</dd>
-            {detail && <dd className="text-sm text-ink-muted">{detail}</dd>}
-          </div>
+        // dt/dd sit directly in the group (valid <dl>); the icon is decoration inside <dt>.
+        <div key={label} className="relative grid min-h-10 content-center gap-0.5 ps-13">
+          <dt className="text-sm text-ink-muted">
+            <span className="absolute start-0 top-0 flex size-10 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+              <Icon className="size-5" aria-hidden />
+            </span>
+            {label}
+          </dt>
+          <dd className="font-semibold">{value}</dd>
+          {detail && <dd className="text-sm text-ink-muted">{detail}</dd>}
         </div>
       ))}
     </dl>
