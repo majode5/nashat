@@ -2,6 +2,35 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.7.0] — 2026-12-06 — Stage 7: Communication & reviews
+
+### Added
+
+- Messaging: "اسأل المدرّب" (course page, instructor profile, parent booking page), pages
+  `/account/messages`, `/account/messages/[id]`, `/dashboard/messages`,
+  `/dashboard/messages/[id]`; header icons with unread counts; auto-refresh; rate limits.
+- Notifications: `/notifications` (open = mark read + follow link, mark all read); text rendered
+  from type + data through the i18n catalog.
+- Reviews: review form on `/account/bookings/[id]`, instructor page `/dashboard/reviews` (reply,
+  report).
+- Administration: `/admin/messages`, `/admin/messages/[id]` (approve / hide, lock / unlock) and
+  `/admin/reviews` (hide / publish / dismiss); counts on the overview; navigation entries.
+- Migration `20261211000100_communication`: notification triggers, contact-detail detection,
+  conversation / message / review functions, audited moderation functions,
+  `run_notification_jobs()` (trial and reply reminders, cleanup) — also run by the maintenance
+  cron and on embedded start.
+- Demo seed `0002_demo_communication.sql` (conversations, a held message, a reported review, a
+  finished course to review). `formatDateTime()`.
+- Tests: messaging / notifications / reviews domain and validators (unit), repositories on the
+  embedded database, 6 PostgreSQL test groups (348 tests in total).
+
+### Changed
+
+- ADR-17 (notifications from triggers; held messages); API, database, business-rule,
+  development, deployment and status docs. Payout decision recorded (manual, monthly).
+- Parent bookings expose the instructor id (for "اسأل المدرّب"); the i18n catalog type keeps
+  object-returning message functions.
+
 ## [0.6.0] — 2026-12-06 — Stage 6: Administration
 
 ### Added

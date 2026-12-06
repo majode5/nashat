@@ -11,8 +11,8 @@ import { ar } from "./messages/ar";
 /** Widens literal string types so other locales can provide different text with the same shape. */
 type Widen<T> = T extends string
   ? string
-  : T extends (...args: infer A) => string
-    ? (...args: A) => string
+  : T extends (...args: infer A) => infer R
+    ? (...args: A) => Widen<R>
     : T extends readonly (infer U)[]
       ? readonly Widen<U>[]
       : { readonly [K in keyof T]: Widen<T[K]> };

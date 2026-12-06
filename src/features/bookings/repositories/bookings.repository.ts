@@ -154,9 +154,14 @@ export async function listParentBookings(
   bookingId?: string,
 ): Promise<ParentBooking[]> {
   const rows = await tx.query<
-    BookingRow & { instructor_name: string; instructor_slug: string | null; city_name: LocalizedText | null }
+    BookingRow & {
+      instructor_id: string;
+      instructor_name: string;
+      instructor_slug: string | null;
+      city_name: LocalizedText | null;
+    }
   >(
-    `select ${BOOKING_COLUMNS}, coalesce(ip.display_name, '') as instructor_name, ip.slug as instructor_slug,
+    `select ${BOOKING_COLUMNS}, b.instructor_id, coalesce(ip.display_name, '') as instructor_name, ip.slug as instructor_slug,
             loc.name as city_name
        from public.bookings b
        join public.children ch on ch.id = b.child_id
@@ -170,7 +175,7 @@ export async function listParentBookings(
   return rows.map((row) => ({
     ...common(row),
     holdExpiresAt: holdExpiry(row, holdMinutes),
-    instructor: { name: row.instructor_name, slug: row.instructor_slug },
+    instructor: { id: row.instructor_id, name: row.instructor_name, slug: row.instructor_slug },
     cityName: row.city_name ? localize(row.city_name) : "",
     parentNotes: row.parent_notes,
     refundPending: row.refund_pending,

@@ -5,8 +5,16 @@
 | | |
 |---|---|
 | Owns tables | `reviews` |
-| Depends on | bookings, courses, instructors |
+| Depends on | authentication (`requireUser`) |
 | Implemented in stage | 7 |
+
+## How it works
+
+- Public reads go through the `public_reviews` view (privacy-preserving reviewer name).
+- Parents write / edit their review from the booking page (`submit_review`, allowed once the
+  course has started); instructors reply and report (`reply_to_review`, `report_review`);
+  administrators hide / publish / dismiss reports (`admin_moderate_review`, audited).
+- Rating caches on courses and instructors are refreshed by a trigger; notifications too.
 
 ## Boundaries
 

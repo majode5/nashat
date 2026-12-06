@@ -18,6 +18,7 @@ import {
 } from "@/features/courses";
 import { getCurrentUser } from "@/features/authentication/server";
 import { BookingCta } from "@/features/bookings";
+import { AskInstructorCta } from "@/features/messaging";
 import { getCourseBookingAvailability } from "@/features/bookings/server";
 import { getPublicCourse, getRelatedCourses } from "@/features/courses/server";
 import { ContactLinks, InstructorSummary } from "@/features/instructors";
@@ -169,6 +170,14 @@ export default async function CourseDetailsPage({ params }: { params: Params }) 
                       {t.course.viewProfile}
                     </Link>
                   )}
+                  <AskInstructorCta
+                    viewerRole={viewer?.role ?? null}
+                    returnTo={`/courses/${course.id}`}
+                    instructorId={course.instructor.id}
+                    instructorName={course.instructor.name}
+                    courseId={course.id}
+                    courseTitle={course.title}
+                  />
                 </div>
               </CardBody>
             </Card>

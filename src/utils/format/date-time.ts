@@ -74,3 +74,8 @@ export function formatClockTime(value: string | Date): string {
     hourCycle: "h23",
   }).format(new Date(value));
 }
+
+/** Date and clock time of an instant in the platform time zone, e.g. "10 يناير 2027 · 14:35". */
+export function formatDateTime(value: string | Date): string {
+  return `${formatDate(new Date(value))} · ${formatClockTime(value)}`;
+}

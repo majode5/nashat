@@ -4,6 +4,7 @@ export {
   DAYS_OF_WEEK,
   formatDate,
   formatDateRange,
+  formatDateTime,
   formatClockTime,
   formatDayOfWeek,
   formatTime,

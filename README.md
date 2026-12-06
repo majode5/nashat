@@ -4,7 +4,7 @@
 instructors, coaches and activity centers offering children's courses. Launching in
 Baqa al-Gharbiyye, Jatt and Zemer, built to expand to more cities without code changes.
 
-> **Status:** Stage 6 of 8 (administration: moderation, finance, catalog & geography, pricing & settings, audit log) is complete. See
+> **Status:** Stage 7 of 8 (communication & reviews: parent ↔ instructor messages with moderation, in-app notifications, reviews with replies and reports) is complete. See
 > [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
 
 ## Tech stack
@@ -52,7 +52,7 @@ Connecting a real Supabase database is described in [docs/DEVELOPMENT.md](docs/D
 | ------------------------------------------- | ---------------------------------------------------------------------- |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md)     | Layers, module boundaries, folder structure, security model, decisions |
 | [DATABASE.md](docs/DATABASE.md)             | Schema, relationships, constraints, RLS, migrations                    |
-| [BUSINESS_RULES.md](docs/BUSINESS_RULES.md) | Pricing, commission, trial, course publication, booking rules          |
+| [BUSINESS_RULES.md](docs/BUSINESS_RULES.md) | Pricing, commission, trial, publication, bookings, messaging, reviews  |
 | [API.md](docs/API.md)                       | Server actions / route handlers and their contracts                    |
 | [DEVELOPMENT.md](docs/DEVELOPMENT.md)       | Local setup, branding, adding/modifying features, testing              |
 | [DEPLOYMENT.md](docs/DEPLOYMENT.md)         | Environments, secrets, migrations, backups                             |

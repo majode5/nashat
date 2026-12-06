@@ -45,8 +45,10 @@ export async function createEmbeddedDriver(options: EmbeddedDatabaseOptions = {}
     }
   }
   // Same job the production scheduler runs (/api/cron/maintenance): settles
-  // demo courses whose dates have passed and trials that have ended.
+  // demo courses whose dates have passed and trials that have ended, then
+  // sends the due reminders (trial ending, unanswered messages).
   await db.query("select public.run_maintenance()");
+  await db.query("select public.run_notification_jobs()");
 
   return {
     kind: "embedded",

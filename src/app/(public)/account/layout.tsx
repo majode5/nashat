@@ -25,6 +25,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
     ...(user.role === "parent"
       ? [
           { href: "/account/bookings", label: t.nav.bookings, matchNested: true },
+          { href: "/account/messages", label: getMessages().messaging.title, matchNested: true },
           { href: "/account/children", label: t.nav.children },
         ]
       : []),

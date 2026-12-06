@@ -1,6 +1,6 @@
 # Project status
 
-_Last updated: 2026-12-06 — Stage 6 complete, awaiting approval for Stage 7._
+_Last updated: 2026-12-06 — Stage 7 complete, awaiting approval for Stage 8._
 
 ## Stage plan
 
@@ -12,8 +12,8 @@ _Last updated: 2026-12-06 — Stage 6 complete, awaiting approval for Stage 7._
 | 4   | Instructor management (dashboard, course editor, validation, publication rules, limits, trial)                   | ✅ Complete |
 | 5   | Bookings & payments (booking RPC, availability, deposits, provider abstraction, commissions, simulated payments) | ✅ Complete |
 | 6   | Administration (dashboard, moderation, pricing/settings, finance, geography, audit log UI)                       | ✅ Complete |
-| 7   | Communication & reviews (messaging, notifications, inquiries, reviews)                                           | ⏳ Next     |
-| 8   | Testing & deployment (E2E, security review, responsiveness, performance, deployment docs)                        | Pending     |
+| 7   | Communication & reviews (messaging, notifications, inquiries, reviews)                                           | ✅ Complete |
+| 8   | Testing & deployment (E2E, security review, responsiveness, performance, deployment docs)                        | ⏳ Next     |
 
 ## Stage 1 — delivered
 
@@ -86,15 +86,23 @@ _Last updated: 2026-12-06 — Stage 6 complete, awaiting approval for Stage 7._
 - [x] Audit log viewer (filter by type, before/after data); every admin action goes through an audited database function (ADR-16)
 - [x] 319 automated tests: 209 unit, 62 embedded-DB integration, 48 PostgreSQL integration (+ a Playwright walkthrough of every admin flow at 390 px)
 
+## Stage 7 — delivered
+
+- [x] "اسأل المدرّب" on course pages, instructor profiles and the parent's booking page (visitors get a sign-in link; only parents can start a conversation)
+- [x] Messages for parents (`/account/messages`) and instructors (`/dashboard/messages`): conversation list with unread state, threads that refresh automatically, reply box, rate limits
+- [x] Contact-detail detection (phone incl. Arabic-Indic digits, e-mail, links, messaging apps); when the restriction setting is on, such messages are held for moderation and visible only to their sender and administrators (RLS)
+- [x] In-app notifications (header bell + `/notifications`) for booking requests/decisions/cancellations, payments, refunds, review invitations, moderation decisions, messages, reply reminders, new reviews and replies, trial-ending reminders — created by database triggers (ADR-17) and the scheduled job
+- [x] Reviews: parents rate a course (1–5 + comment) once it has started; edit later; instructors reply and report; ratings recalculated automatically
+- [x] Admin moderation: `/admin/messages` (approve / hide held messages, read a conversation, lock / unlock) and `/admin/reviews` (reported / hidden / all; hide with reason, publish, dismiss) — all audited; queues on the overview
+- [x] 348 automated tests: 226 unit, 68 embedded-DB integration, 54 PostgreSQL integration (+ a Playwright walkthrough of every communication flow at 390 px)
+
 ## Not yet implemented (by design — later stages)
 
 - Paid subscription billing (after the trial) and a real payment provider (before launch); until then an ended trial leaves courses unlisted (`past_due`)
-- Trial-ending reminders (notifications, Stage 7); instructor avatar upload and course galleries (storage is ready)
+- E-mail / SMS delivery of notifications (in-app only; needs a provider); instructor avatar upload and course galleries (storage is ready)
 - Changing the login e-mail; account deletion requests
 - Automatic bank transfers to instructors (payouts are recorded after a manual transfer) and tax invoices
-- Review and message moderation (with the reviews and messaging features, Stage 7)
-- Booking notifications (e-mail/in-app) for parents and instructors (Stage 7)
-- "Ask the instructor" button — intentionally absent until Stage 7 (no placeholder buttons)
+- Attachments in messages, real-time push (threads refresh every 15 seconds instead)
 - E2E tests with Playwright (Stage 8)
 
 ## Open decisions (need product/legal input)
@@ -102,7 +110,14 @@ _Last updated: 2026-12-06 — Stage 6 complete, awaiting approval for Stage 7._
 - Cancellation, refund and settlement policies (intentionally not hardcoded)
 - Real payment provider (credit cards + Bit) and its legal/security requirements
 - Interim booking rules chosen in Stage 5 (all easy to change): online bookings confirm automatically on payment while cash bookings need the instructor; parents cancel only pending bookings (confirmed ones via the instructor); the instructor chooses the refund amount (default: all paid online); commission earned at confirmation and reversed on cancellation (setting); 30-minute seat hold; age checked at course start
-- How commission on cash bookings is collected: Stage 6 records payments received from the instructor (balance goes negative until paid); offsetting it automatically against future payouts happens naturally, since the balance is shared — confirm this is the desired policy
-- Payout schedule (e.g. monthly, minimum amount) — currently on demand by an administrator
+- E-mail / SMS provider for notifications (and which events deserve an e-mail or SMS)
+- Whether the contact restriction should be on at launch (`messaging.contact_restrictions_enabled`, default off), and whether it should also apply to instructors without the booking add-on
+- Whether parents may review a course from its first session (current rule) or only after it ends
+
+## Decisions taken
+
+- Payouts to instructors: manual, once a month (after Stage 6)
+- Commission on cash bookings is settled through the shared instructor balance (payments received are recorded; future payouts are reduced automatically)
+- Profile reactivation after suspension is a separate administrative step; the audit log is never purged
 - Whether course submissions keep requiring admin approval at launch (`courses.require_admin_approval`, default: yes)
 - Whether edits to an already published course need re-approval (currently: no — edits go live; administrators can suspend a course in Stage 6)

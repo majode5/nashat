@@ -27,6 +27,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     { href: "/admin/bookings", label: t.nav.bookings },
     { href: "/admin/finance", label: t.nav.finance },
     { href: "/admin/users", label: t.nav.users },
+    { href: "/admin/reviews", label: t.nav.reviews },
+    { href: "/admin/messages", label: t.nav.messages, matchNested: true },
     { href: "/admin/categories", label: t.nav.categories, matchNested: true },
     { href: "/admin/geography", label: t.nav.geography, matchNested: true },
     { href: "/admin/pricing", label: t.nav.pricing },

@@ -1,4 +1,5 @@
 import {
+  formatDateTime,
   formatAgeRange,
   formatDate,
   formatDayOfWeek,
@@ -49,5 +50,13 @@ describe("todayIsoDate", () => {
     // 22:30 UTC on Dec 31 is already Jan 1 in Israel (UTC+2).
     expect(todayIsoDate(new Date("2026-12-31T22:30:00Z"))).toBe("2027-01-01");
     expect(todayIsoDate(new Date("2026-12-05T10:00:00Z"))).toBe("2026-12-05");
+  });
+});
+
+describe("formatDateTime", () => {
+  it("shows the date and the local clock time of an instant", () => {
+    const text = formatDateTime("2027-01-10T12:35:00Z");
+    expect(text).toContain("2027");
+    expect(text.endsWith("14:35")).toBe(true); // Asia/Jerusalem is UTC+2 in January
   });
 });

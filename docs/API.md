@@ -25,7 +25,7 @@ also reachable with the anon key, which is why every table is protected by RLS.
 - Server actions return `Result<T>`-style objects for expected failures, so forms
   can show field errors without throwing.
 
-## Current surface (Stages 2–6)
+## Current surface (Stages 2–7)
 
 ### Pages (Server Components, read-only, visitor scope `anon`)
 
@@ -99,12 +99,30 @@ Lists are paginated (25, `?page=`), searchable (`?q=`) and link-based (work with
 | `GET /admin/pricing` | Plans and the booking add-on (one form each) |
 | `GET /admin/settings` | All configurable rules, grouped, saved together |
 | `GET /admin/audit` | Audit log, newest first. `?type=<entity_type>`, `?entity=<id>` |
+| `GET /admin/reviews` | `?tab=reported\|hidden\|all` (default reported); hide (reason) / publish / dismiss report. `?done=hidden\|published\|dismissed` |
+| `GET /admin/messages` | Messages held for moderation (contact details detected); approve / hide. `?done=approved\|hidden` |
+| `GET /admin/messages/[id]` | Whole conversation for moderation (held and hidden messages included); lock (reason) / unlock. `?done=locked\|unlocked\|approved\|hidden` |
+
+### Communication & reviews (Stage 7)
+
+| Path | Who | Description |
+| ---- | --- | ----------- |
+| `GET /account/messages` | parent | Conversations, newest first, unread highlighted; refreshes every 30 s |
+| `GET /account/messages/[id]` | parent | One conversation (opening it marks it read); reply box; held/hidden notices on own messages; refreshes every 15 s |
+| `GET /dashboard/messages`, `/dashboard/messages/[id]` | instructor | The same for instructors (each role is redirected to its own area) |
+| `GET /dashboard/reviews` | instructor | Reviews of the instructor's courses (hidden ones marked); reply, report. `?done=replySaved\|reported` |
+| `GET /notifications` | signed in | Notifications, newest first; opening one marks it read and follows its in-app link; "mark all read". `?done=read` |
+| `/courses/[id]`, `/instructors/[slug]` | — | "اسأل المدرّب": visitors → sign-in link that returns to the page; parents → question form; other roles → nothing |
+| `/account/bookings/[id]` | parent | Review form once the course has started (or ended); edit while not hidden; "اسأل المدرّب" about the course. `?done=reviewed` |
+
+The header shows, for parents and instructors, a messages icon (unread conversations) and a bell
+(unread notifications).
 
 ### Route handlers
 
 | Route                | Description                                                                                                                                                                                            |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET\|POST /api/cron/maintenance` | Scheduled job (daily). `Authorization: Bearer <CRON_SECRET>` (constant-time compare) → 401 otherwise, 503 if `CRON_SECRET` is unset. Runs `public.run_maintenance()` and returns its counts as JSON (`courses_completed`, `courses_expired`, `courses_reverted_to_draft`, `trials_ended`, `subscriptions_canceled`, and since Stage 5 `booking_holds_released`, `bookings_completed`, `bookings_canceled_unconfirmed`). |
+| `GET\|POST /api/cron/maintenance` | Scheduled job (daily). `Authorization: Bearer <CRON_SECRET>` (constant-time compare) → 401 otherwise, 503 if `CRON_SECRET` is unset. Runs `public.run_maintenance()` and returns its counts as JSON (`courses_completed`, `courses_expired`, `courses_reverted_to_draft`, `trials_ended`, `subscriptions_canceled`, and since Stage 5 `booking_holds_released`, `bookings_completed`, `bookings_canceled_unconfirmed`, and since Stage 7 `trial_reminders`, `reply_reminders`, `notifications_removed` from `run_notification_jobs()`). |
 | `POST /api/payments/webhooks/[provider]` | Payment provider notifications. Body ≤ 64 KB (413). Verified by the provider adapter (simulated: hex HMAC-SHA256 of the raw body in `x-nashat-signature`) → 403 on a bad signature, 404 for an unknown provider or payment reference. Applied in the system scope; idempotent. Response: `{received: true, outcome: confirmed\|failed\|refund_required\|already_processed}`. A payment for a booking whose hold expired is refunded automatically. |
 | `GET /media/[...path]` | Serves images uploaded to the **local** development storage (`.data/uploads`). Only app-generated paths (`<bucket>/<uuid>/<uuid>.webp`) are accepted; anything else is 404. `Content-Type: image/webp`, immutable cache. |
 | `GET /auth/callback` | Landing URL of e-mail links. `?code=` (Supabase PKCE) or `?token_hash=&type=` (Supabase OTP / local recovery), then redirect to `next` (same-site only). Invalid link → `/login?error=link` or `/forgot-password?error=link`. `Cache-Control: no-store`. |
@@ -191,13 +209,22 @@ returned in place.
 | `savePlanAction`, `saveAddonAction` | `id`, names, `description`, `price` (₪); plan: `maxCourses` (blank = unlimited), `sortOrder`, `isActive` | `admin_update_plan` / `admin_update_addon`; returns a success message |
 | `saveSettingsAction` | one field per setting key | Validated with the settings schema; only changed keys saved (`admin_update_setting`), in one transaction |
 
+#### Communication & review actions (Stage 7)
+
+| Action | Who | Fields | Effect |
+| ------ | --- | ------ | ------ |
+| `startConversationAction` (`messaging`) | parent | `instructorId`, `courseId` (optional), `body` | `start_conversation` (reuses the thread for the same instructor + course); redirects to the conversation. Rate limit: 10 new conversations / day |
+| `sendMessageAction` | participant | `conversationId`, `body` (1–2000) | `send_message`; returns "sent" or "held for review". Rate limit: 30 messages / 10 min |
+| `moderateMessageAction` | admin | `messageId`, `action` approve\|hide, `reason` | `admin_moderate_message` (audited) |
+| `conversationLockAction` | admin | `conversationId`, `action` lock\|unlock, `reason` (required to lock) | `admin_set_conversation_lock` (audited) |
+| `openNotificationAction` (`notifications`) | signed in | `notificationId` | Marks it read, redirects to its link (in-app paths only) |
+| `markAllNotificationsReadAction` | signed in | — | `mark_notifications_read(null)` |
+| `submitReviewAction` (`reviews`) | parent | `bookingId`, `rating` 1–5, `comment` (≤ 2000) | `submit_review` (create or edit). Rate limit: 20 / hour |
+| `replyReviewAction` | instructor | `reviewId`, `reply` (empty removes it) | `reply_to_review` |
+| `reportReviewAction` | instructor | `reviewId`, `reason` | `report_review` (stays published until an administrator decides) |
+| `moderateReviewAction` | admin | `reviewId`, `action` hide\|publish\|dismiss, `reason` (required to hide) | `admin_moderate_review` (audited) |
+
 The course editor (`saveCourseAction`) gained `bookingEnabled`, `allowCash` and `deposit` (₪, must be below the price); enabling booking requires the booking add-on.
 
 Server Actions accept bodies up to 6 MB (`experimental.serverActions.bodySizeLimit`)
 for image uploads; images are validated again on the server.
-
-## Planned (documented as each stage lands)
-
-| Stage | Surface                                                                                                                                                 |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 7     | Messaging, reviews and notification actions                                                                                                             |

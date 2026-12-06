@@ -8,6 +8,16 @@
 | Depends on | — |
 | Implemented in stage | 7 |
 
+## How it works
+
+- Rows are created **only by the database** — triggers on bookings, refunds, instructor
+  profiles, courses, messages and reviews, plus `run_notification_jobs()` (trial and reply
+  reminders, cleanup). See ADR-17. Other features never call this one to notify.
+- This feature reads them (RLS: own rows), renders the text from `type` + `data` through
+  `getMessages().notifications.types` (the stored title is a fallback for unknown types),
+  marks them read and follows only in-app links (`safeNotificationLink`).
+- UI: `HeaderInbox` (bell + messages icon), `/notifications`.
+
 ## Boundaries
 
 - Other modules use this feature only through `@/features/notifications` (client-safe) or

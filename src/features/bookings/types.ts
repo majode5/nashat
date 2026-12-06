@@ -47,7 +47,7 @@ interface BookingCommon {
 export interface ParentBooking extends BookingCommon {
   /** When the seat stops being held (unpaid online bookings only). */
   holdExpiresAt: string | null;
-  instructor: { name: string; slug: string | null };
+  instructor: { id: UUID; name: string; slug: string | null };
   cityName: string;
   parentNotes: string | null;
   /** A refund that is still being processed. */

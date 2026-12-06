@@ -40,6 +40,8 @@ export async function overview(tx: DbExecutor): Promise<AdminOverview> {
     pending_instructors: number;
     pending_courses: number;
     refunds: number;
+    held_messages: number;
+    reported_reviews: number;
     parents: number;
     approved_instructors: number;
     listed_courses: number;
@@ -59,6 +61,8 @@ export async function overview(tx: DbExecutor): Promise<AdminOverview> {
        (select count(*) from public.instructor_profiles where status = 'pending')::int as pending_instructors,
        (select count(*) from public.courses where status = 'pending_approval')::int as pending_courses,
        (select count(*) from public.refunds where status in ('failed', 'processing'))::int as refunds,
+       (select count(*) from public.messages where moderation_status = 'flagged')::int as held_messages,
+       (select count(*) from public.reviews where reported_at is not null)::int as reported_reviews,
        (select count(*) from public.users where role = 'parent' and deleted_at is null)::int as parents,
        (select count(*) from public.instructor_profiles where status = 'approved')::int as approved_instructors,
        (select count(*) from public.courses where status in ('published', 'full'))::int as listed_courses,
@@ -77,6 +81,8 @@ export async function overview(tx: DbExecutor): Promise<AdminOverview> {
     pendingInstructors: r.pending_instructors,
     pendingCourses: r.pending_courses,
     refundsNeedingAttention: r.refunds,
+    heldMessages: r.held_messages,
+    reportedReviews: r.reported_reviews,
     parents: r.parents,
     approvedInstructors: r.approved_instructors,
     listedCourses: r.listed_courses,

@@ -5,6 +5,7 @@
  */
 import { plural } from "../plural";
 import { adminAr } from "./ar-admin";
+import { messagingAr, notificationsAr, reviewingAr } from "./ar-communication";
 
 export const ar = {
   common: {
@@ -956,4 +957,7 @@ export const ar = {
     },
   },
   admin: adminAr,
+  messaging: messagingAr,
+  notifications: notificationsAr,
+  reviewing: reviewingAr,
 } as const;

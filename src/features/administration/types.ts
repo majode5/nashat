@@ -12,6 +12,8 @@ export interface AdminOverview {
   pendingInstructors: number;
   pendingCourses: number;
   refundsNeedingAttention: number;
+  heldMessages: number;
+  reportedReviews: number;
   parents: number;
   approvedInstructors: number;
   listedCourses: number;

@@ -5,7 +5,9 @@ import { Container } from "@/components/layout";
 import { Avatar, Badge, Card, CardBody, EmptyState } from "@/components/ui";
 import { CourseGrid } from "@/features/courses";
 import { getInstructorPublicCourses } from "@/features/courses/server";
+import { getCurrentUser } from "@/features/authentication/server";
 import { ContactLinks } from "@/features/instructors";
+import { AskInstructorCta } from "@/features/messaging";
 import { getPublicInstructor } from "@/features/instructors/server";
 import { RatingSummaryCard, ReviewList } from "@/features/reviews";
 import { getReviewsOverview } from "@/features/reviews/server";
@@ -35,10 +37,19 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function InstructorPage({ params }: { params: Params }) {
   const t = getMessages();
   const instructor = await loadInstructor(params);
-  const [courses, reviews] = await Promise.all([
+  const [courses, reviews, viewer] = await Promise.all([
     getInstructorPublicCourses(instructor.id),
     getReviewsOverview({ instructorId: instructor.id }),
+    getCurrentUser(),
   ]);
+  const ask = (
+    <AskInstructorCta
+      viewerRole={viewer?.role ?? null}
+      returnTo={`/instructors/${instructor.slug}`}
+      instructorId={instructor.id}
+      instructorName={instructor.displayName}
+    />
+  );
 
   const stats = [
     instructor.yearsExperience !== null && {
@@ -107,11 +118,12 @@ export default async function InstructorPage({ params }: { params: Params }) {
             </div>
           </div>
 
-          {instructor.contactOptions.length > 0 && (
+          {(instructor.contactOptions.length > 0 || !viewer || viewer.role === "parent") && (
             <Card>
               <CardBody className="grid gap-3">
                 <h2 className="font-bold">{t.instructor.contactTitle}</h2>
-                <ContactLinks options={instructor.contactOptions} />
+                {instructor.contactOptions.length > 0 && <ContactLinks options={instructor.contactOptions} />}
+                <div>{ask}</div>
               </CardBody>
             </Card>
           )}

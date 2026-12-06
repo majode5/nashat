@@ -231,6 +231,36 @@ Internal helpers (not executable by clients): `write_audit_change`, `require_rea
 
 The settlements net-payout CHECK is now `net = gross − commission − refunds + adjustments`.
 
+## Communication & reviews (Stage 7)
+
+Migration `20261211000100_communication`. Notifications are written **only by triggers and the
+scheduled job** (ADR-17), so every path (parent, instructor, administrator, system) notifies the
+same way; users only read and mark them read.
+
+| Function / trigger | Effect / errors |
+| ------------------ | --------------- |
+| `notify(user, type, title, body, link, data)` (internal) | Inserts a notification (`created_at = clock_timestamp()`); link must be an in-app path |
+| `mark_notifications_read(ids uuid[] = null)` → count | Own notifications only; `null` = all |
+| trigger `bookings_notify` | cash request → instructor `booking.requested`; confirmed → parent `booking.confirmed` (+ instructor `booking.paid` when paid online); rejected / canceled → the other side (data: `by`, `reason`); completed → parent `review.invite` |
+| triggers `refunds_notify`, `instructor_profiles_notify`, `courses_notify` | `refund.completed`; `instructor.approved\|rejected\|suspended\|reinstated`; `course.approved\|returned\|suspended\|reinstated` |
+| `detect_contact_details(text)` → text[] | `phone` (Israeli pattern or 10+ digits, Arabic-Indic digits and separators normalised), `email`, `link`, `social` (WhatsApp/Telegram/Instagram… in Arabic, Hebrew or English) |
+| `start_conversation(instructor, course, body)` → id | Parents only (42501 `parents_only`); instructor must be public (`instructor_not_found`); course must be the instructor's and listed or booked by the parent (`course_not_found`); one thread per parent + instructor + course |
+| `send_message(conversation, body)` → `{message_id, status, flags}` | Participants only (`conversation_not_found` P0002); `conversation_locked`, `message_empty`, `message_too_long` (> 2000), `recipient_unavailable`. Held as `flagged` when `messaging.contact_restrictions_enabled` is on, the instructor has the booking add-on and contact details are detected |
+| `mark_conversation_read(conversation)` | Sets the caller's `*_last_read_at`; also marks its message notifications read |
+| trigger `messages_notify` | Recipient gets `message.received` when a message becomes visible (insert, or approved) — once per conversation while unread |
+| `booking_can_review(booking)` | Completed, or confirmed and the course has started |
+| `submit_review(booking, rating, comment)` → id | Create or edit (one per parent + course). `parents_only`, `booking_not_found`, `review_not_allowed`, `invalid_rating`, `comment_too_long`, `review_hidden` |
+| `reply_to_review(review, reply)` | The course's instructor; empty removes the reply; `reply_too_long`, `review_not_found` |
+| `report_review(review, reason)` | The instructor; published and not already reported; `reason_required` |
+| triggers `reviews_refresh_ratings`, `reviews_notify` | Rating caches on `courses` and `instructor_profiles` from published reviews; `review.received` (instructor), `review.replied` (parent) |
+| `admin_moderate_message(message, approve\|hide, reason)` | flagged → visible / any → hidden. Audit `message.approved\|hidden` |
+| `admin_set_conversation_lock(conversation, locked, reason)` | Reason required to lock. Audit `conversation.locked\|unlocked` |
+| `admin_moderate_review(review, hide\|publish\|dismiss, reason)` | hide (reason) clears the report; publish (hidden → published); dismiss (`invalid_transition:not_reported`). Audit `review.hidden\|published\|report_dismissed` |
+| `run_notification_jobs()` → counts (system scope only) | Trial reminders at each `trial.reminder_days_before_end` threshold (once per subscription and threshold, `trial.ending`); reply reminders when a parent's last visible message is older than `messaging.response_reminder_hours` and under 14 days (once per message, `message.reminder`); deletes **read** notifications older than 180 days |
+
+New review columns: `reported_at`, `report_reason`, `moderation_reason`. RLS on `messages` now
+shows participants the visible messages plus their own (held/hidden), and administrators everything.
+
 ## Seeds
 
 - `database/seeds/0001_reference_data.sql` — **real** configuration: Triangle region,
@@ -244,6 +274,10 @@ The settlements net-payout CHECK is now `net = gross − commission − refunds 
   `users.is_demo = true`. Idempotent. Covers: `public/demo/covers/` (generated).
   Demo logins (local provider only): every demo account has the password
   `demo-1234`; `demo-100@…` is a demo administrator.
+- `database/seeds/demo/0002_demo_communication.sql` — three demo conversations (one with an
+  unread follow-up, one unanswered for 30 hours, one with a message held for containing a
+  phone number), a review reported by its instructor, and a finished course (1034) that parent
+  `demo-206` can still review, with its invitation notification.
 - `database/seeds/demo/purge_demo_data.sql` — removes every demo row (sets the
   transaction-local flag `nashat.allow_demo_purge` so append-only tables accept the
   cascade). Real data is never touched. Commands: `npm run db:demo`, `npm run db:demo:purge`.

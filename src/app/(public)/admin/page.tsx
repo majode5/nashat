@@ -24,6 +24,12 @@ export default async function AdminOverviewPage() {
       text: t.refundsAttention(o.refundsNeedingAttention),
       href: "/admin/finance",
     },
+    { count: o.heldMessages, text: t.heldMessages(o.heldMessages), href: "/admin/messages" },
+    {
+      count: o.reportedReviews,
+      text: t.reportedReviews(o.reportedReviews),
+      href: "/admin/reviews?tab=reported",
+    },
   ].filter((queue) => queue.count > 0);
 
   return (

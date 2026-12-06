@@ -5,7 +5,8 @@ import { withScope } from "@/lib/db";
 /**
  * Scheduled maintenance (run daily, e.g. Vercel Cron or any scheduler):
  * moves ended courses to completed/expired, returns listed courses that no
- * longer meet the publication requirements to draft, and ends finished trials.
+ * longer meet the publication requirements to draft, ends finished trials,
+ * and sends due reminders (trial ending, unanswered messages).
  *
  * Protected by CRON_SECRET: `Authorization: Bearer <CRON_SECRET>`.
  */
@@ -26,7 +27,14 @@ async function run(request: Request): Promise<Response> {
   const [row] = await withScope({ kind: "system" }, (tx) =>
     tx.query<{ result: Record<string, number> }>("select public.run_maintenance() as result"),
   );
-  return Response.json({ ok: true, ...row?.result }, { headers: { "Cache-Control": "no-store" } });
+  // Reminders run after maintenance (e.g. trials it just ended get no "ending soon").
+  const [jobs] = await withScope({ kind: "system" }, (tx) =>
+    tx.query<{ result: Record<string, number> }>("select public.run_notification_jobs() as result"),
+  );
+  return Response.json(
+    { ok: true, ...row?.result, ...jobs?.result },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 // Vercel Cron sends GET; other schedulers may POST.

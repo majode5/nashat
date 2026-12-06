@@ -24,6 +24,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     { href: "/dashboard", label: t.dashboard.nav.overview },
     { href: "/dashboard/courses", label: t.dashboard.nav.courses, matchNested: true },
     { href: "/dashboard/bookings", label: t.dashboard.nav.bookings },
+    { href: "/dashboard/messages", label: t.messaging.title, matchNested: true },
+    { href: "/dashboard/reviews", label: t.reviewing.instructor.title },
     { href: "/dashboard/finance", label: t.dashboard.nav.finance },
     { href: "/dashboard/subscription", label: t.dashboard.nav.subscription },
     { href: "/account/instructor", label: t.dashboard.nav.profile },

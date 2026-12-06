@@ -88,6 +88,11 @@ ended courses. Holds are also released whenever someone opens a course's booking
 options, so a daily run is enough; an hourly run (`"0 * * * *"`, where the plan
 allows it) keeps seat counts tidy for courses nobody is viewing.
 
+Since Stage 7 the same call also runs `run_notification_jobs()`: trial-ending reminders,
+reply reminders to instructors and cleanup of old read notifications. Reply reminders are only
+as timely as the job: with a daily run, a reminder arrives up to a day after
+`messaging.response_reminder_hours`; run it hourly if that matters.
+
 ## Payment notifications (webhook)
 
 Providers send payment results to `POST <NEXT_PUBLIC_SITE_URL>/api/payments/webhooks/<provider>`

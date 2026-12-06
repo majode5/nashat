@@ -55,8 +55,9 @@ Defaults come from `database/seeds/0001_reference_data.sql`.
   not deleted and come back when the subscription runs again.
 - When the trial ends, the maintenance job sets the subscription to `past_due`
   (or `canceled` if the instructor cancelled). Paid renewal arrives with the
-  payment provider (Stages 5–6). The dashboard warns 14 days before the end;
-  e-mail reminders (`trial.reminder_days_before_end`) arrive with notifications (Stage 7).
+  payment provider (Stages 5–6). The dashboard warns 14 days before the end, and
+  the instructor gets an in-app notification at each `trial.reminder_days_before_end` ⚙️
+  threshold (default 30, 7, 1 days). E-mail/SMS delivery is not connected yet.
 - Automatic renewal only with **explicit consent** (`auto_renew_consented_at` required).
 - No raw card data is stored — only an opaque provider reference.
 
@@ -224,11 +225,47 @@ trigger). Duplicating copies content and schedule but not dates or the cover.
 - Daily maintenance marks confirmed bookings of ended courses `completed` and cancels bookings that
   were never confirmed (`course_ended`).
 
-## Messaging
+## Messaging (Stage 7)
 
-- `messaging.contact_restrictions_enabled` ⚙️ (default false): when on, messages with
-  external phone numbers/links are flagged for moderation (booking-enabled instructors).
-- `messaging.response_reminder_hours` ⚙️ (default 24).
+- Only a **parent** starts a conversation ("اسأل المدرّب"), with an approved, publicly listed
+  instructor — about one of the instructor's listed courses, a course the parent booked, or in
+  general. One conversation per parent + instructor + course; asking again continues it.
+- Both sides reply; a message is 1–2000 characters. Limits: 30 messages per 10 minutes and 10 new
+  conversations per day per user.
+- The other side's phone number is never shown in messages; parents see the instructor's public
+  contact links only if the instructor chose to publish them.
+- **Contact restriction** `messaging.contact_restrictions_enabled` ⚙️ (default **off**): when on,
+  messages in conversations with instructors who have the booking add-on are checked for phone
+  numbers, e-mail addresses, links and messaging-app names (Arabic-Indic digits and separators
+  included). Such a message is **held**: only its sender (with a notice) and administrators see
+  it, until an administrator approves it (delivered as is) or hides it. Rationale: the add-on is
+  paid through platform bookings, so moving the deal off the platform is discouraged there.
+- Administrators can lock a conversation (reason required); nobody can then write in it.
+- **Reply reminder** `messaging.response_reminder_hours` ⚙️ (default 24): if a parent's last
+  message has had no answer for that long (and is under 14 days old), the instructor gets one
+  reminder notification.
+
+## Notifications (Stage 7)
+
+- In-app only for now (header bell + `/notifications`); e-mail/SMS will follow once a provider is
+  chosen. Opening a notification marks it read and follows its link (only in-app links).
+- Sent automatically for: booking requests, confirmations, payments, rejections and
+  cancellations (to the other side), refunds, course completion (review invitation), instructor
+  and course moderation decisions, new messages (once per conversation while unread), reply
+  reminders, new reviews and replies, and trial-ending reminders.
+- Read notifications are deleted after 180 days; unread ones are kept.
+
+## Reviews (Stage 7)
+
+- A parent may review a course once their booking is **confirmed and the course has started**, or
+  completed: 1–5 stars and an optional comment (≤ 2000 characters). One review per parent and
+  course; it can be edited later (unless hidden). Verified reviews only — every review comes
+  from a platform booking.
+- The reviewer is shown as first name + initial of the last name.
+- The course's instructor may reply publicly (edit or remove the reply) and may **report** a review
+  with a reason. A reported review **stays published** until an administrator decides: hide it
+  (reason, shown to the parent), or dismiss the report. Hidden reviews can be published again.
+- Course and instructor ratings are recalculated automatically from published reviews.
 
 ## Administration (Stage 6)
 
@@ -261,6 +298,8 @@ trigger). Duplicating copies content and schedule but not dates or the cover.
 
 ### Finance
 
+- **Payout schedule (decided after Stage 6):** payouts to instructors are made **manually, once a
+  month** — the administrator transfers each positive balance and records it here.
 - **Payout**: records a bank transfer already made to the instructor for their whole positive
   balance (bank reference required). The settlement keeps the breakdown since the previous payout
   (gross, commission, refunds, adjustments) and a ledger entry brings the balance to zero.

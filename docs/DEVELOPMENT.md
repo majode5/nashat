@@ -111,6 +111,21 @@ To try the failed-refund follow-up, start the server with `SIMULATED_REFUNDS_FAI
 booking paid online from `/admin/bookings`, then use *إعادة المحاولة* / *أُعيد يدويًا* in
 `/admin/finance`. Never set this outside development.
 
+### Messages, notifications and reviews in development
+
+- **Parent** `demo-206` (سامر بكر): the bell and messages icons in the header; `/account/messages`
+  has a conversation with مركز الموج للسباحة; `/account/bookings` has a finished course
+  ("سباحة للمبتدئين — الفصل الماضي") waiting for a review. "اسأل المدرّب" is on every course
+  page and instructor profile (visitors get a sign-in link instead).
+- **Instructor** `demo-101` (مركز الموج للسباحة): `/dashboard/messages` (reply), `/dashboard/reviews`
+  (reply, report a review).
+- **Administrator** `demo-100`: `/admin/messages` has a message held because it contains a phone
+  number; `/admin/reviews` has a reported review. To see new messages being held, first turn on
+  *تقييد مشاركة أرقام وروابط خارجية في الرسائل* in `/admin/settings`, then send a message with a
+  phone number (e.g. `050-123 4567`) as `demo-206` — instructor 101 has the booking add-on.
+- Reminders run when the embedded database starts and on every `/api/cron/maintenance` call;
+  the demo has a parent question unanswered for 30 hours (instructor `demo-106` gets a reminder).
+
 ### Database on Supabase
 
 The migrations live in `database/migrations` and follow Supabase CLI naming.
